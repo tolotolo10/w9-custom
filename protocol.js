@@ -5,6 +5,9 @@ export const SERVICE = 0xff60;
 export const NOTIFY = 0xff61;
 export const WRITE = 0xff62;
 export const INFO_SERVICE = 0xff20; // ff21/ff22, read by the official app and the probe
+// The exact service list the probe page asks for (the request that works reliably on the user's Android 10 phone).
+export const PROBE_SERVICES = [0xff60, 0xff20, 0xfff0, 0xffe0, 0xffe5, 0xae00, 0xae30, 0xfee7, 0xffb0, 0xffc0, 0xffd0, 0xff00, 0xff10, 0xfe95, 0x180a, 0x180f,
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e', '6d581e70-15c6-11ec-82a8-0002a5d5c51b', '0000abf0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455'];
 // Bluetooth names accepted when connecting. The iScooter W9 (Voltix app) uses the same controller (XF13) and
 // dashboard (XF03) as the iX4, and the exact same frames: verified on a real W9 log (395/395 CRC OK).
 export const NAME_PREFIXES = ['W9', 'w9', 'ix4', 'iX4'];
