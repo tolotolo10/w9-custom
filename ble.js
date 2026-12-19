@@ -5,6 +5,8 @@
 // - le même écouteur est réutilisé : jamais de trame reçue en double.
 import { SERVICE, NOTIFY, WRITE } from './protocol.js';
 
+// '0000ff61-0000-1000-8000-00805f9b34fb' matches 0xff61
+export const isUuid = (uuid, n) => String(uuid).toLowerCase().startsWith(`0000${n.toString(16).padStart(4, '0')}-`);
 export const BACKOFF = [1000, 2000, 4000, 8000, 10000];
 export const STEP_MS = 12000; // Android can wait forever for a scooter that never answers: each step gives up after 12 s
 
@@ -21,29 +23,39 @@ export function bleError(e) {
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS, settleMs = 400 }) {
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS }) {
   let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
   let sawFrame = () => {};
   const onChar = (e) => { sawFrame(); const v = e.target.value; onValue(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); };
 
+  // Same order as the probe page, which works on the W9: list every service and channel, subscribe to the data
+  // channel, then read the info channels. Each step gives up after STEP_MS.
   async function doAttach() {
     const step = (name, p) => { onStep(name); return within(p, name, stepMs); };
     try {
       const srv = await step('connect', device.gatt.connect());
-      const svc = await step('service', srv.getPrimaryService(SERVICE));
-      await step('notify', svc.getCharacteristics?.()); // full discovery first, like the probe page that works on the W9
-      const ch = await step('notify', svc.getCharacteristic(NOTIFY));
-      ch.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
-      if (settleMs) await new Promise((r) => setTimeout(r, settleMs)); // let the scooter's chip settle before subscribing
+      const svcs = await step('service', srv.getPrimaryServices());
+      const chars = [];
+      for (const svc of svcs) {
+        try { chars.push(...await step('notify', svc.getCharacteristics())); } catch (e) { if (e?.name === 'TimeoutError') throw e; }
+      }
+      const notifyCh = chars.find((c) => isUuid(c.uuid, NOTIFY)), writeCh = chars.find((c) => isUuid(c.uuid, WRITE));
+      if (!notifyCh || !writeCh) throw Object.assign(new Error(`W9 data channels not found (${chars.length} channels seen)`), { name: 'ChannelError' });
+      notifyCh.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
       // Some scooter chips never confirm the subscription but send data anyway: the first frame counts as success.
       const firstFrame = new Promise((r) => { sawFrame = r; });
-      const sub = ch.startNotifications().catch((e) => new Promise((_, no) => setTimeout(() => no(e), 1500))); // an error waits 1.5 s in case data comes anyway
+      const sub = notifyCh.startNotifications().catch((e) => new Promise((_, no) => setTimeout(() => no(e), 1500))); // an error waits 1.5 s in case data comes anyway
       await step('notifications', Promise.race([sub, firstFrame]));
       sawFrame = () => {};
-      writeChar = await step('write', svc.getCharacteristic(WRITE));
+      onStep('write');
+      for (const c of chars) { // the probe also read these (scooter info); harmless, and keeps the same sequence
+        if (c.properties?.read) { try { await within(c.readValue(), 'read', 3000); } catch {} }
+      }
+      writeChar = writeCh;
     } catch (e) {
+      sawFrame = () => {};
       // A stuck attempt is cancelled so the next one starts clean (disconnect also aborts a pending connect on Android).
       if (e?.name === 'TimeoutError') { try { device.gatt.disconnect(); } catch {} }
       throw e;

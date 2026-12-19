@@ -3,7 +3,7 @@ import { $, sleep, haptic, unlockAudio } from './util.js';
 import { S, st, newTrip, ble, linked, danger, hooks } from './state.js';
 import { set, toast, help, say } from './ui.js';
 import { t } from './i18n.js';
-import { SERVICE, CMD, NAME_PREFIXES, isW9 } from './protocol.js';
+import { SERVICE, INFO_SERVICE, CMD, NAME_PREFIXES, isW9 } from './protocol.js';
 import { makeLink, bleError } from './ble.js';
 import { makeControl } from './control.js';
 import { simWrite, simFrames } from './sim.js';
@@ -108,7 +108,7 @@ async function connect() {
   const b = $('connect'); b.classList.add('busy');
   try {
     // Pas d'attente avant le choix de l'appareil : le navigateur exige un geste récent.
-    const d = link.device ?? await navigator.bluetooth.requestDevice({ filters: NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), optionalServices: [SERVICE] });
+    const d = link.device ?? await navigator.bluetooth.requestDevice({ filters: NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), optionalServices: [SERVICE, INFO_SERVICE] });
     if (st.simTimer) stopSim();
     if (st.manualOn) toggleManual(false);
     st.model = isW9(d.name) ? 'w9' : 'ix4'; hooks.onConnectStart?.(d);
@@ -116,7 +116,7 @@ async function connect() {
   } catch (e) {
     const k = bleError(e);
     if (k === 'cancel') { if (await bleOff()) toast(t('err.ble.off')); } // choix annulé : rien à dire, sauf Bluetooth éteint
-    else toast(t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 }));
+    else { toast(`${t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 })} [${e.name}: ${e.message}]`); hooks.logNote?.(`connect failed: ${e.name}: ${e.message}`); }
     if (link.wanted && k !== 'cancel') link.reconnect(); else if (!ble()) setLink('off', 'link.off');
   } finally { b.classList.remove('busy'); }
   startGps();

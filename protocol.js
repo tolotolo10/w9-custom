@@ -4,6 +4,7 @@
 export const SERVICE = 0xff60;
 export const NOTIFY = 0xff61;
 export const WRITE = 0xff62;
+export const INFO_SERVICE = 0xff20; // ff21/ff22, read by the official app and the probe
 // Bluetooth names accepted when connecting. The iScooter W9 (Voltix app) uses the same controller (XF13) and
 // dashboard (XF03) as the iX4, and the exact same frames: verified on a real W9 log (395/395 CRC OK).
 export const NAME_PREFIXES = ['W9', 'w9', 'ix4', 'iX4'];
