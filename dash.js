@@ -71,7 +71,7 @@ export function frame(now) {
 export function render() {
   const sp = S.speed ?? 0, trip = st.trip;
   $('speed').setAttribute('aria-label', `${Math.round(spd(sp))} ${UNITS[U()].speed}`);
-  const cap = S.mode != null && S.vmax != null && !(st.model === 'w9' && S.mode !== 3) ? capOf(S.mode, S.vmax, S.speedMax) : null; // W9: only the top mode's cap is known
+  const cap = S.mode != null && S.vmax != null ? capOf(S.mode, S.vmax, S.speedMax) : null;
   $('vmaxMark').style.opacity = cap == null ? 0 : 1;
   if (cap != null) {
     const [x1, y1] = pt(spd(cap), 74), [x2, y2] = pt(spd(cap), 88), mk = $('vmaxMark');

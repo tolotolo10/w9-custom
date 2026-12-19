@@ -24,9 +24,8 @@ export function buildSettings() {
   });
   capsFor = S.speedMax;
   $('modeBtns').innerHTML = MODES.map((m, i) => {
-    // W9: per-mode caps not measured yet (the iX4 values would be wrong), only the last mode follows "max speed".
-    const w9 = st.model === 'w9', c = w9 ? null : capOf(i, null, S.speedMax);
-    return `<button type="button" data-m="${i}">${modeName(i)}<br><small>${c ? c + ' km/h' : w9 && i < 3 ? '&nbsp;' : t('set.adjustable')}</small></button>`;
+    const c = capOf(i, null, S.speedMax);
+    return `<button type="button" data-m="${i}">${modeName(i)}<br><small>${c ? c + ' km/h' : t('set.adjustable')}</small></button>`;
   }).join('');
   $('modeBtns').querySelectorAll('button').forEach((b) => b.onclick = () => act(() => ctl.setOne('mode', +b.dataset.m)));
   $('quickMode').innerHTML = $('modeBtns').innerHTML; // mêmes boutons de mode, sur le compteur (ambiance Sport)
@@ -63,10 +62,10 @@ export function renderSettings() {
   $('profiles').querySelectorAll('.prof').forEach((b) => b.classList.toggle('on', matches(PROFILES[b.dataset.p])));
   $('modeBtns').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.m === S.mode));
   document.querySelectorAll('.tg').forEach((b) => b.classList.toggle('on', !!(b.dataset.k === 'lock' ? S.locked : S[b.dataset.k])));
-  $('vmaxIn').max = Math.min(ctl.bridage() ? BRIDAGE_KMH : 45, ls.get('overTop', false) === true ? 45 : S.speedMax ?? 45);
+  $('vmaxIn').max = Math.min(ctl.bridage() ? BRIDAGE_KMH : 45, S.speedMax ?? 45);
   const scootLim = S.speedMax <= 25; // bridée sur la trottinette (lecture 62)
   document.body.classList.toggle('scootlim', scootLim); $('bridScoot').hidden = !scootLim;
-  set('vmaxTxt', st.model === 'w9' ? t('w9.vmaxTxt') : t('set.vmaxTxt', { m: capOf(0, null, S.speedMax), e: capOf(1, null, S.speedMax), r: capOf(2, null, S.speedMax) }));
+  set('vmaxTxt', t('set.vmaxTxt', { m: capOf(0, null, S.speedMax), e: capOf(1, null, S.speedMax), r: capOf(2, null, S.speedMax) }));
   const w = ctl.warmCfg(); $('warmBtn').setAttribute('aria-pressed', String(w.on)); set('warmBtn', t(w.on ? 'set.warmOff' : 'set.warmOn'));
   $('tapBoost').checked = !!prefs.tapBoost;
   const brid = ctl.bridage(); $('bridBtn').setAttribute('aria-pressed', String(brid)); set('bridBtn', t(brid ? 'set.bridOff' : 'set.bridOn'));

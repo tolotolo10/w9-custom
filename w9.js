@@ -69,8 +69,7 @@ function renderQuick() {
 export function initW9() {
   const num = (id, k, after) => { const el = $(id); el.value = prefs[k]; el.onchange = () => { const v = parseFloat(el.value); if (!Number.isNaN(v)) { prefs[k] = v; savePrefs(); after?.(); } else el.value = prefs[k]; }; };
   num('vOffset', 'vOffset', () => { resetGauge(); toast(t('w9.ch.offsetSet')); });
-  const ov = $('overTop'); ov.checked = ls.get('overTop', false) === true; $('overNote').hidden = !ov.checked;
-  ov.onchange = () => { ls.put('overTop', ov.checked); $('overNote').hidden = !ov.checked; };
+  try { localStorage.removeItem('ix4.overTop'); } catch {} // old experiment, removed in 2.2.5
   $('themeSel').value = prefs.theme; $('themeSel').onchange = (e) => setTheme(e.target.value);
   applyTheme();
   if (initW9.done) return; initW9.done = true;

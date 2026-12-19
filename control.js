@@ -54,7 +54,7 @@ export function makeControl({ state, write, storage, sim = () => false, delay = 
   // Vitesse max permise par la trottinette (lecture 62) : 25 si bridée sur la trottinette, 45 sinon.
   // W9 option: the user may allow sending up to 45 km/h even when the scooter reports a lower limit (experimental,
   // private ground). The value is still read back from the telemetry: if the scooter refuses it, "not confirmed".
-  const top = () => (storage?.getItem?.('ix4.overTop') === 'true' ? VMAX_MAX : state.speedMax ?? VMAX_MAX);
+  const top = () => state.speedMax ?? VMAX_MAX;
   const fit = (p) => (p.vmax == null || p.vmax <= top() ? p : { ...p, vmax: top() });
   // Race interdit seulement s'il dépasse 25 (35 normalement ; 15 si la trottinette est bridée sur elle-même).
   const raceOver = () => capOf(2, null, top()) > BRIDAGE_KMH;

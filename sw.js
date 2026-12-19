@@ -1,8 +1,8 @@
 // Service Worker : tout marche sans réseau (zones blanches, parkings, sous-sols).
 // Le nom du cache porte la version : changer la version = nouveau Service Worker = mise à jour + purge des anciens caches.
-const V = 'ix4custom-2.2.3';
+const V = 'ix4custom-2.2.6';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'util.js', 'state.js', 'ui.js', 'sim.js', 'alerts.js', 'backup.js', 'battery.js', 'sensors.js', 'ble.js', 'link.js', 'telemetry.js', 'trip.js', 'tripstats.js',
-  'settings.js', 'dash.js', 'more.js', 'shell.js', 'protocol.js', 'control.js', 'calc.js', 'gmeter.js', 'i18n.js', 'store.js', 'soc.js', 'rawlog.js', 'w9.js', 'scene.js', 'cat.js', 'meadow.css', 'features.js', 'health.js', 'savedtrips.js', 'badges.js',
+  'settings.js', 'dash.js', 'more.js', 'shell.js', 'protocol.js', 'control.js', 'calc.js', 'gmeter.js', 'i18n.js', 'store.js', 'soc.js', 'rawlog.js', 'connlog.js', 'w9.js', 'scene.js', 'cat.js', 'meadow.css', 'features.js', 'health.js', 'savedtrips.js', 'badges.js',
   'fonts/nunito-latin-600-normal.woff2', 'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
   'locales/fr.json', 'locales/en.json', 'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'a-propos.html', 'about.html'];

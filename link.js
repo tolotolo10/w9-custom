@@ -3,11 +3,12 @@ import { $, sleep, haptic, unlockAudio } from './util.js';
 import { S, st, newTrip, ble, linked, danger, hooks } from './state.js';
 import { set, toast, help, say } from './ui.js';
 import { t } from './i18n.js';
-import { SERVICE, INFO_SERVICE, CMD, NAME_PREFIXES, isW9 } from './protocol.js';
+import { SERVICE, INFO_SERVICE, CMD, NAME_PREFIXES, isW9, useW9Caps } from './protocol.js';
 import { makeLink, bleError } from './ble.js';
 import { makeControl } from './control.js';
 import { simWrite, simFrames } from './sim.js';
 import { startGps, wakeSync } from './sensors.js';
+import { clog } from './connlog.js';
 
 export function setLink(state, key, vars) {
   $('link').className = `pill link ${state}`;
@@ -23,12 +24,16 @@ const visible = () => (document.hidden ? new Promise((r) => document.addEventLis
 export const link = makeLink({
   onValue: (u8) => hooks.onFrame(u8),
   sleep, visible,
+  onError: (e) => clog(`failed${e?.step ? ' at ' + e.step : ''}: ${e?.name}: ${e?.message}`),
   // Shows which of the 5 connection steps is running, so a stuck connection says where it is stuck.
-  onStep(name) {
+  onStep(name, why) {
+    if (name === 'quickRetry') { clog(`quick retry after ${why}`); return; }
+    clog(name === 'ready' ? 'ready' : `step ${STEPS.indexOf(name) + 1}/5 ${name}`);
     const n = STEPS.indexOf(name) + 1;
     if (n) { setLink('wait', 'link.step', { n }); hooks.logNote?.(`connect step ${n}/5 (${name})`); }
   },
   onState(s, n) {
+    if (s !== 'wait') clog(n ? `${s} ${n}` : s);
     if (s === 'on') {
       helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); startGps();
       if (writeOk()) hello().catch(() => {}); // même début de session que l'app officielle
@@ -108,15 +113,23 @@ async function connect() {
   const b = $('connect'); b.classList.add('busy');
   try {
     // Pas d'attente avant le choix de l'appareil : le navigateur exige un geste récent.
+    clog('Connect tapped', { start: true });
+    const picked = !link.device;
     const d = link.device ?? await navigator.bluetooth.requestDevice({ filters: NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), optionalServices: [SERVICE, INFO_SERVICE] });
     if (st.simTimer) stopSim();
     if (st.manualOn) toggleManual(false);
-    st.model = isW9(d.name) ? 'w9' : 'ix4'; hooks.onConnectStart?.(d);
+    st.model = isW9(d.name) ? 'w9' : 'ix4'; useW9Caps(st.model === 'w9'); hooks.onConnectStart?.(d);
+    clog(`device ${d.name || '?'}${picked ? ' (chosen in the list)' : ''}`);
+    if (picked) await sleep(600); // Android: let the scan behind the device list stop before connecting
     await link.open(d);
   } catch (e) {
     const k = bleError(e);
     if (k === 'cancel') { if (await bleOff()) toast(t('err.ble.off')); } // choix annulé : rien à dire, sauf Bluetooth éteint
-    else { toast(`${t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 })} [${e.name}: ${e.message}]`); hooks.logNote?.(`connect failed: ${e.name}: ${e.message}`); }
+    else {
+      clog(`failed${e.step ? ' at ' + e.step : ''}: ${e.name}: ${e.message}`);
+      // network/timeout: the retry loop takes over and the status pill shows it, so no alarming message
+      if (k !== 'network' && k !== 'timeout') toast(t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 }));
+    }
     if (link.wanted && k !== 'cancel') link.reconnect(); else if (!ble()) setLink('off', 'link.off');
   } finally { b.classList.remove('busy'); }
   startGps();
@@ -134,8 +147,9 @@ $('disconnect').onclick = disconnect;
 addEventListener('pointerdown', unlockAudio, { once: true });
 // Reconnexion auto après rechargement si Chrome se souvient de l'appareil.
 navigator.bluetooth?.getDevices?.().then((ds) => {
+  if (ds?.length) clog(`app opened: ${ds.length} known scooter(s), reconnecting by itself`, { start: true });
   const d = ds.find((x) => /^(ix4|w9)/i.test(x.name || ''));
-  if (d) { st.model = isW9(d.name) ? 'w9' : 'ix4'; link.use(d); link.reconnect(); }
+  if (d) { st.model = isW9(d.name) ? 'w9' : 'ix4'; useW9Caps(st.model === 'w9'); link.use(d); link.reconnect(); }
 }).catch(() => {});
 // Bluetooth rallumé : on reprend tout de suite.
 navigator.bluetooth?.addEventListener?.('availabilitychanged', (e) => { if (e.value && link.wanted && !ble()) link.reconnect(); });

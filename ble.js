@@ -23,7 +23,7 @@ export function bleError(e) {
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS }) {
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS, quickMs = 700, quickTries = 3, onError = () => {} }) {
   let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
@@ -35,7 +35,15 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
   async function doAttach() {
     const step = (name, p) => { onStep(name); return within(p, name, stepMs); };
     try {
-      const srv = await step('connect', device.gatt.connect());
+      // Android often fails the very first connection (GATT error 133): try again quickly before giving up.
+      let srv;
+      for (let k = 1; ; k++) {
+        try { srv = await step('connect', device.gatt.connect()); break; } catch (e) {
+          if (e?.name !== 'NetworkError' || k >= quickTries) throw e;
+          onStep('quickRetry', `${e.name}: ${e.message}`);
+          await new Promise((r) => setTimeout(r, quickMs));
+        }
+      }
       const svcs = await step('service', srv.getPrimaryServices());
       const chars = [];
       for (const svc of svcs) {
@@ -70,7 +78,7 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
       await visible();
       if (!want) break;
       onState('retry', ++tries);
-      try { await attach(); return true; } catch { await sleep(BACKOFF[Math.min(i, BACKOFF.length - 1)]); }
+      try { await attach(); return true; } catch (e) { onError(e); await sleep(BACKOFF[Math.min(i, BACKOFF.length - 1)]); }
     }
     return connected();
   }

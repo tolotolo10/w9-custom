@@ -16,9 +16,16 @@ export const MODES = ['MARCHE', 'ÉCO', 'RACE', 'SPORT'];
 export const MODE_CAP = [15, 25, 35, null];
 // Bridée sur la trottinette (lecture 62 = 6-25 km/h) : TOUS les modes baissent (roue levée, capture 2026-12-12).
 export const BRIDE_CAP = [6, 10, 15, null];
+// iScooter W9, measured by the owner with the rear wheel lifted. Only SPORT follows "max speed".
+// Locked on the scooter (limit read 62 ≤ 25): WALK 5, ECO 10, RACE 15, SPORT 25.
+// Unlocked (hold brake + press power 5 times): WALK 10, ECO 20, RACE 30, SPORT 45.
+export const W9_CAP = [5, 10, 15, null];
+export const W9_CAP_OPEN = [10, 20, 30, null];
+let w9Caps = false;
+export const useW9Caps = (on) => { w9Caps = !!on; };
 /** Plafond du mode. `top` = vitesse max permise par la trottinette (lecture 62) ; inconnue = 45. */
 export const capOf = (mode, vmax, top = 45) => {
-  const cap = mode === 3 ? vmax : (top <= 25 ? BRIDE_CAP : MODE_CAP)[mode];
+  const cap = mode === 3 ? vmax : (w9Caps ? (top <= 25 ? W9_CAP : W9_CAP_OPEN) : top <= 25 ? BRIDE_CAP : MODE_CAP)[mode];
   return cap == null ? cap : Math.min(cap, top);
 };
 

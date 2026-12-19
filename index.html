@@ -48,6 +48,7 @@
 <link rel="modulepreload" href="savedtrips.js">
 <link rel="modulepreload" href="badges.js">
 <link rel="modulepreload" href="rawlog.js">
+<link rel="modulepreload" href="connlog.js">
 <link rel="modulepreload" href="soc.js">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="meadow.css">
@@ -254,8 +255,6 @@
     <p class="note" id="vmaxTxt">Ne joue qu'en mode SPORT. Marche (15), Éco (25) et Race (35) ont un plafond fixe.</p>
     <input id="vmaxIn" type="range" min="1" max="45" value="25">
     <button id="vmaxApply" class="btn" type="button" data-i18n="btn.apply">Appliquer</button>
-    <div class="field"><label for="overTop" data-i18n="w9.over">Allow up to 45 km/h even if the scooter reports a lower limit (experimental, private ground only)</label><input id="overTop" type="checkbox" class="switch"></div>
-    <p class="note" id="overNote" hidden data-i18n="w9.overNote">The app sends the value and reads it back: if the scooter refuses it, you will see "not applied". Test with the rear wheel lifted first.</p>
   </div>
 
   <div class="card">
@@ -395,6 +394,10 @@
     <div class="rows" id="infoRows"></div>
     <div class="k" data-i18n="w9.svc.title">Service reminders</div>
     <ul id="svcList" class="stlist svc"></ul>
+    <div class="k" data-i18n="w9.cl.title">Connection log</div>
+    <p class="note" data-i18n="w9.cl.txt">If connecting takes several tries, tap Copy and send it to whoever helps you.</p>
+    <pre id="connLog" class="connlog"></pre>
+    <div class="clbtns"><button id="connCopy" class="btn" type="button" data-i18n="w9.cl.copy">Copy</button><button id="connClear" class="btn" type="button" data-i18n="w9.cl.clear">Clear</button></div>
   </div>
 
   <div class="card" id="lockerCard">

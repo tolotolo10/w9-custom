@@ -1,10 +1,11 @@
 // État partagé : télémétrie, trajet en cours, records, préférences, formats d'affichage.
 // Les valeurs remplacées en cours de route (trajet, appareil, démo…) sont dans `st` : un import ne peut pas être réassigné.
 import { ls } from './util.js';
+import { useW9Caps } from './protocol.js';
 import { toSpeed, toDist, toPress, makeConsumption } from './calc.js';
 import { t, lang } from './i18n.js';
 
-export const APP_VERSION = '2.2.3'; // = package.json = version.json = sw.js (vérifié par les tests)
+export const APP_VERSION = '2.2.6'; // = package.json = version.json = sw.js (vérifié par les tests)
 export const ALERT = { tempWarn: 80, tempHot: 100, voltLow: 42 }; // 42 V = 3,23 V/cellule en 13S : fin de décharge sous charge
 
 export const prefs = { units: 'metric', battLow: 20, over: 0, wake: true, tireProf: 'std', tireDays: 14, weather: false, tapBoost: true, sound: 'beep', gpsTrace: true, ...ls.get('prefs', {}) };
@@ -21,6 +22,7 @@ export const st = {
   recDirty: false, dv: 0, lastPos: null, lastPosAt: 0,
   samples: [], // échantillons du trajet en cours (courbes + tracé) : voir trip.js
 };
+useW9Caps(st.model === 'w9'); // W9 mode caps 5/10/15 (link.js updates it on connect)
 export const records = { vmax: 0, gps: 0, chrono: {}, ...ls.get('records', {}) };
 export const cons = makeConsumption(ls.get('cons', {}));
 export const consNow = makeConsumption({}, 1.5); // last ~1.5 km only: "range at your current pace" while riding

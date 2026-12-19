@@ -1,6 +1,6 @@
 // W9 2.2 features: battery health, charging tracker, saved trips, find my scooter, scooter info + service, Pip's locker.
 import { $, ls, esc } from './util.js';
-import { S, st, prefs, savePrefs, cons, nf, dst, real, U } from './state.js';
+import { S, st, prefs, savePrefs, cons, nf, dst, real, U, APP_VERSION } from './state.js';
 import { set, toast } from './ui.js';
 import { t, lang } from './i18n.js';
 import { roundTrip, UNITS } from './calc.js';
@@ -12,6 +12,7 @@ import { loadTrips, tripCost, newId } from './savedtrips.js';
 import { BADGES, KITS, earned, kitUnlocked, maxStreak } from './badges.js';
 import { catSVG } from './cat.js';
 import { currentTemp } from './sensors.js';
+import { connLines, clearConnLog, onConnLog } from './connlog.js';
 
 prefs.trips = loadTrips(prefs); prefs.tripSel ??= prefs.trips[0]?.id; prefs.kit ??= 'home'; prefs.kwhPrice ??= 0.25; prefs.rtKeep ??= 15;
 let hist = []; // finished rides, newest first
@@ -195,7 +196,18 @@ function tick() {
   renderTripTile();
 }
 
+function renderConnLog() {
+  const el = $('connLog'); if (!el) return;
+  const txt = connLines().join('\n');
+  if (el.textContent !== txt) { el.textContent = txt; el.scrollTop = el.scrollHeight; }
+}
 export function initFeatures() {
+  onConnLog(renderConnLog); renderConnLog();
+  $('connCopy').onclick = async () => {
+    const txt = `W9 Custom ${APP_VERSION} · ${navigator.userAgent}\n` + connLines().join('\n');
+    try { await navigator.clipboard.writeText(txt); toast(t('w9.cl.copied')); } catch { toast(t('w9.cl.copyFail')); }
+  };
+  $('connClear').onclick = () => clearConnLog();
   $('rtKeep').value = String(prefs.rtKeep); $('rtKeep').onchange = (e) => { prefs.rtKeep = +e.target.value; savePrefs(); renderTripTile(); };
   $('kwhPrice').value = String(prefs.kwhPrice); $('kwhPrice').onchange = (e) => { const v = parseFloat(e.target.value); if (v >= 0 && v < 5) { prefs.kwhPrice = v; savePrefs(); renderCharging(); } };
   if (initFeatures.done) return; initFeatures.done = true;

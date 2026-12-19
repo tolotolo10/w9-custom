@@ -170,3 +170,9 @@ html[data-theme="night"] .btn.danger.arm { color: #2A0A03; }
 #rtCard { cursor: pointer; }
 html[data-theme="night"] .badges li.got { background: color-mix(in srgb, #FFE08A 14%, var(--panel)); }
 html[data-theme="night"] .badges li.got small, html[data-theme="night"] .badges li.got em { color: #D6DCE5; }
+
+/* connection log (Scooter info) */
+.connlog { max-height: 240px; overflow: auto; margin: 6px 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel2); color: var(--txt); font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.connlog:empty::before { content: '—'; color: var(--dim); }
+.clbtns { display: flex; gap: 10px; }
+.clbtns .btn { flex: 1; }

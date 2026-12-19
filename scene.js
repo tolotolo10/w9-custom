@@ -3,6 +3,7 @@
 // Lives inside #gauge, so the long-press shortcut on the dashboard (discreet 25 km/h limiter) keeps working.
 import { $, reduceMotion } from './util.js';
 import { S, st, nf, spd, U, modeName } from './state.js';
+import { capOf } from './protocol.js';
 import { UNITS } from './calc.js';
 import { t } from './i18n.js';
 import { catSVG } from './cat.js';
@@ -52,7 +53,8 @@ function frame(now) {
   if (txt !== prevTxt) { prevTxt = txt; speedEl.textContent = txt; unitEl.textContent = UNITS[U()].speed; }
   const cls = ['scene', v > 1.5 ? 'riding' : '', S.light ? 'lights' : '', S.battery != null && S.battery <= 15 ? 'tired' : '', S.brake && v > 1 ? 'braking' : ''].filter(Boolean).join(' ');
   if (cls !== prevCls) { prevCls = cls; el.className = cls; }
-  const m = S.mode != null ? `${modeName(S.mode)}${S.vmax ? ' · ' + S.vmax : ''}` : '';
+  const cap = S.mode != null ? capOf(S.mode, S.vmax, S.speedMax) : null;
+  const m = S.mode != null ? `${modeName(S.mode)}${cap ? ' · ' + cap : ''}` : '';
   if (m !== prevMode) { prevMode = m; modeEl.textContent = m; modeEl.hidden = !m; }
   const tv = st.trip?.vmax > 1 ? `${t('dash.tripMax')} ${nf(spd(st.trip.vmax))}` : '';
   if (tv !== prevTrip) { prevTrip = tv; tripEl.textContent = tv; tripEl.hidden = !tv; }
