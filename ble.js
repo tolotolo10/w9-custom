@@ -6,27 +6,42 @@
 import { SERVICE, NOTIFY, WRITE } from './protocol.js';
 
 export const BACKOFF = [1000, 2000, 4000, 8000, 10000];
+export const STEP_MS = 12000; // Android can wait forever for a scooter that never answers: each step gives up after 12 s
+
+// Runs one connection step; if it takes too long, fails with a TimeoutError naming the step.
+function within(p, step, ms) {
+  let timer;
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(Object.assign(new Error(`no answer (${step})`), { name: 'TimeoutError', step })), ms); });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
 
 // Type d'erreur Web Bluetooth → clé de message (err.ble.*).
 export function bleError(e) {
-  return { NotFoundError: 'cancel', SecurityError: 'security', NetworkError: 'network', NotSupportedError: 'unsupported', InvalidStateError: 'state', NotAllowedError: 'security' }[e?.name] ?? 'other';
+  return { NotFoundError: 'cancel', SecurityError: 'security', NetworkError: 'network', NotSupportedError: 'unsupported', InvalidStateError: 'state', NotAllowedError: 'security', TimeoutError: 'timeout' }[e?.name] ?? 'other';
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, sleep, visible = () => null }) {
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS }) {
   let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
   const onChar = (e) => { const v = e.target.value; onValue(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); };
 
   async function doAttach() {
-    const srv = await device.gatt.connect();
-    const svc = await srv.getPrimaryService(SERVICE);
-    const ch = await svc.getCharacteristic(NOTIFY);
-    ch.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
-    await ch.startNotifications(); // télémétrie poussée par la trottinette (~3 trames/s) : aucun polling
-    writeChar = await svc.getCharacteristic(WRITE);
-    tries = 0; onState('on');
+    const step = (name, p) => { onStep(name); return within(p, name, stepMs); };
+    try {
+      const srv = await step('connect', device.gatt.connect());
+      const svc = await step('service', srv.getPrimaryService(SERVICE));
+      const ch = await step('notify', svc.getCharacteristic(NOTIFY));
+      ch.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
+      await step('notifications', ch.startNotifications()); // télémétrie poussée par la trottinette (~3 trames/s) : aucun polling
+      writeChar = await step('write', svc.getCharacteristic(WRITE));
+    } catch (e) {
+      // A stuck attempt is cancelled so the next one starts clean (disconnect also aborts a pending connect on Android).
+      if (e?.name === 'TimeoutError') { try { device.gatt.disconnect(); } catch {} }
+      throw e;
+    }
+    tries = 0; onStep('ready'); onState('on');
   }
   // Un seul essai de connexion en cours : un second appel attend le même.
   const attach = () => (attaching ??= doAttach().finally(() => { attaching = null; }));
@@ -40,7 +55,7 @@ export function makeLink({ onValue, onState, sleep, visible = () => null }) {
     }
     return connected();
   }
-  function lost() { writeChar = null; if (!want) return; onState('lost'); reconnect(); } // déconnexion voulue : rien à signaler
+  function lost() { const was = !!writeChar; writeChar = null; if (!want || !was) return; onState('lost'); reconnect(); } // déconnexion voulue : rien à signaler
   const reconnect = () => (looping ??= loop().finally(() => { looping = null; }));
 
   return {

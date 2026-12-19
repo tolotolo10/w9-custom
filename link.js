@@ -15,6 +15,7 @@ export function setLink(state, key, vars) {
   el.textContent = t(key, vars);
 }
 let helloSent = false, lostAt = 0;
+const STEPS = ['connect', 'service', 'notify', 'notifications', 'write'];
 let realTrip = null; // trajet réel mis de côté pendant la démo ou la saisie manuelle
 const visible = () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null);
 
@@ -22,6 +23,11 @@ const visible = () => (document.hidden ? new Promise((r) => document.addEventLis
 export const link = makeLink({
   onValue: (u8) => hooks.onFrame(u8),
   sleep, visible,
+  // Shows which of the 5 connection steps is running, so a stuck connection says where it is stuck.
+  onStep(name) {
+    const n = STEPS.indexOf(name) + 1;
+    if (n) { setLink('wait', 'link.step', { n }); hooks.logNote?.(`connect step ${n}/5 (${name})`); }
+  },
   onState(s, n) {
     if (s === 'on') {
       helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); startGps();
@@ -97,7 +103,7 @@ async function connect() {
   } catch (e) {
     const k = bleError(e);
     if (k === 'cancel') { if (await bleOff()) toast(t('err.ble.off')); } // choix annulé : rien à dire, sauf Bluetooth éteint
-    else toast(t('err.ble.' + k, { m: e.message }));
+    else toast(t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 }));
     if (link.wanted && k !== 'cancel') link.reconnect(); else if (!ble()) setLink('off', 'link.off');
   } finally { b.classList.remove('busy'); }
   startGps();
