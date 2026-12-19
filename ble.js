@@ -15,7 +15,7 @@ export function bleError(e) {
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, slowMs = 20000, quickMs = 1000, quickTries = 2, onError = () => {} }) {
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, slowMs = 20000, quickMs = 1000, quickTries = 2, onError = () => {}, stallMs = 8000, pauseMs = 1500 }) {
   let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
@@ -25,7 +25,7 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
   // connect, list every service and channel, subscribe, read the info channels. NO time limits and never a hang-up
   // in the middle of a request: on Android 10, cancelling a pending request left Bluetooth stuck for every page.
   // If a step is slow, onStep('slow') lets the app say so; the user can still tap Disconnect.
-  async function doAttach() {
+  async function doAttach(stallOk = false) {
     let slowTimer = null;
     const step = (name, p) => {
       onStep(name); clearTimeout(slowTimer);
@@ -49,8 +49,16 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
       // Word for word what the probe does: subscribe to every channel that can notify, each in its own try/catch.
       let subErr = null;
       for (const c of chars.filter((x) => x.properties?.notify || x.properties?.indicate)) {
-        try { if (c === notifyCh) c.addEventListener('characteristicvaluechanged', onChar); await step('notifications', c.startNotifications()); }
-        catch (e) { if (c === notifyCh) subErr = e; onStep('subFail', `${c.uuid}: ${e?.name}: ${e?.message}`); }
+        try {
+          if (c === notifyCh) c.addEventListener('characteristicvaluechanged', onChar);
+          if (c !== notifyCh) { await step('notifications', c.startNotifications()); continue; }
+          // A reconnection soon after a hang-up can stall here on Android 10: after stallMs, hang up once and retry
+          // (the second attempt then works, as seen on the user's phone). Only the first attempt of a Connect does this.
+          let stallT;
+          const stall = stallOk ? new Promise((_, no) => { stallT = setTimeout(() => no(Object.assign(new Error('no answer to the data request'), { name: 'StallError' })), stallMs); }) : null;
+          try { await step('notifications', stall ? Promise.race([c.startNotifications(), stall]) : c.startNotifications()); } finally { clearTimeout(stallT); }
+        }
+        catch (e) { if (e?.name === 'StallError') throw e; if (c === notifyCh) subErr = e; onStep('subFail', `${c.uuid}: ${e?.name}: ${e?.message}`); }
       }
       // then read every readable channel, each in its own try/catch (as the probe does)
       for (const c of chars) if (c.properties?.read) { try { await step('read', c.readValue()); } catch {} }
@@ -61,7 +69,17 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
     tries = 0; onStep('ready'); onState('on');
   }
   // Un seul essai de connexion en cours : un second appel attend le même.
-  const attach = () => (attaching ??= doAttach().finally(() => { attaching = null; }));
+  const attach = (stallOk = false) => (attaching ??= doAttach(stallOk).finally(() => { attaching = null; }));
+  // A user's Connect: if the data request stalls, hang up, pause, and try exactly once more.
+  async function attachOnce() {
+    try { await attach(true); } catch (e) {
+      if (e?.name !== 'StallError') throw e;
+      onStep('stallRetry');
+      try { device.gatt.disconnect(); } catch {}
+      await new Promise((r) => setTimeout(r, pauseMs));
+      await attach(false);
+    }
+  }
 
   async function loop() {
     for (let i = 0; want && device && !connected(); i++) {
@@ -84,7 +102,7 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
     // Choisit l'appareil (sans se connecter) : reconnexion auto après rechargement.
     use(d) { if (device !== d) { device = d; d.ongattserverdisconnected = lost; } want = true; },
     // Connexion demandée par l'utilisateur : en cas d'échec, l'erreur remonte (la boucle prend le relais si besoin).
-    async open(d) { this.use(d); if (connected()) return; onState('wait'); await attach(); },
+    async open(d) { this.use(d); if (connected()) return; onState('wait'); await attachOnce(); },
     reconnect,
     // Releases the scooter without forgetting it (it can switch itself off); reconnects when the app is back on screen.
     pause() { if (device?.gatt.connected) device.gatt.disconnect(); },

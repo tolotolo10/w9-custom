@@ -41,6 +41,7 @@ export const link = makeLink({
     if (name === 'slow') { clog(`still waiting at ${why} (20 s), not hanging up`); say(t('w9.slow')); return; }
     if (name === 'read') { clog('reading scooter info'); return; }
     if (name === 'subFail') { clog(`could not subscribe ${why}`); return; }
+    if (name === 'stallRetry') { clog('no answer after 8 s: hanging up and trying once more'); return; }
     clog(name === 'ready' ? 'ready' : `step ${STEPS.indexOf(name) + 1}/5 ${name}`);
     const n = STEPS.indexOf(name) + 1;
     if (n) { setLink('wait', 'link.step', { n }); hooks.logNote?.(`connect step ${n}/5 (${name})`); }
