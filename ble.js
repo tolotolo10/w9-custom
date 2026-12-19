@@ -21,20 +21,27 @@ export function bleError(e) {
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS }) {
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS, settleMs = 400 }) {
   let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
-  const onChar = (e) => { const v = e.target.value; onValue(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); };
+  let sawFrame = () => {};
+  const onChar = (e) => { sawFrame(); const v = e.target.value; onValue(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)); };
 
   async function doAttach() {
     const step = (name, p) => { onStep(name); return within(p, name, stepMs); };
     try {
       const srv = await step('connect', device.gatt.connect());
       const svc = await step('service', srv.getPrimaryService(SERVICE));
+      await step('notify', svc.getCharacteristics?.()); // full discovery first, like the probe page that works on the W9
       const ch = await step('notify', svc.getCharacteristic(NOTIFY));
       ch.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
-      await step('notifications', ch.startNotifications()); // télémétrie poussée par la trottinette (~3 trames/s) : aucun polling
+      if (settleMs) await new Promise((r) => setTimeout(r, settleMs)); // let the scooter's chip settle before subscribing
+      // Some scooter chips never confirm the subscription but send data anyway: the first frame counts as success.
+      const firstFrame = new Promise((r) => { sawFrame = r; });
+      const sub = ch.startNotifications().catch((e) => new Promise((_, no) => setTimeout(() => no(e), 1500))); // an error waits 1.5 s in case data comes anyway
+      await step('notifications', Promise.race([sub, firstFrame]));
+      sawFrame = () => {};
       writeChar = await step('write', svc.getCharacteristic(WRITE));
     } catch (e) {
       // A stuck attempt is cancelled so the next one starts clean (disconnect also aborts a pending connect on Android).
@@ -69,6 +76,8 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
     // Connexion demandée par l'utilisateur : en cas d'échec, l'erreur remonte (la boucle prend le relais si besoin).
     async open(d) { this.use(d); if (connected()) return; onState('wait'); await attach(); },
     reconnect,
+    // Releases the scooter without forgetting it (it can switch itself off); reconnects when the app is back on screen.
+    pause() { if (device?.gatt.connected) device.gatt.disconnect(); },
     close() { want = false; writeChar = null; device?.gatt.disconnect(); onState('off'); },
     async write(u8) {
       if (!connected() || !writeChar) throw Object.assign(new Error('not linked'), { key: 'notLinked' });

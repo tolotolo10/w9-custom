@@ -40,6 +40,19 @@ export const link = makeLink({
   },
 });
 st.link = link;
+// App in the background for 5 minutes with the scooter standing still: let go of Bluetooth so the scooter can
+// switch itself off as usual. Coming back to the app reconnects by itself.
+export const IDLE_RELEASE_MS = 5 * 60e3;
+let idleTimer = null;
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(idleTimer);
+  if (!document.hidden) return;
+  idleTimer = setTimeout(() => {
+    if (document.hidden && (S.speed ?? 0) < 1 && link.connected()) { hooks.logNote?.('app in background 5 min: Bluetooth released'); link.pause(); }
+  }, IDLE_RELEASE_MS);
+});
+// Page closed: hang up cleanly instead of leaving the scooter attached to a dead page.
+addEventListener('pagehide', (e) => { if (!e.persisted && link.connected()) link.pause(); });
 // Liaison perdue : valeurs figées effacées (jamais une vitesse fausse à l'écran) ; en roulant, vibration + bip + message.
 function onLost() {
   const riding = (S.speed ?? 0) > 3;
