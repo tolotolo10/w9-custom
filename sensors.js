@@ -5,11 +5,12 @@ import { cache, set, toast, help, helpExtra } from './ui.js';
 import { t } from './i18n.js';
 import { seasonalTemp } from './calc.js';
 import { makeFrame, project, averageStill, level } from './gmeter.js';
+import { isOff } from './flags.js';
 
 /* ---------------- GPS ---------------- */
 let gpsWatch = null;
 export function startGps() {
-  if (gpsWatch != null || !navigator.geolocation) return;
+  if (gpsWatch != null || !navigator.geolocation || isOff('gps')) return;
   gpsWatch = navigator.geolocation.watchPosition((p) => {
     st.lastPos = p.coords; st.lastPosAt = Date.now();
     const g = p.coords.speed != null && p.coords.accuracy < 25 ? p.coords.speed * 3.6 : null;
@@ -62,7 +63,7 @@ const wakeSupported = 'wakeLock' in navigator;
 let wakeQ = Promise.resolve();
 export const wakeSync = () => (wakeQ = wakeQ.then(doWakeSync)); // en file : deux appels rapprochés ne prennent pas deux verrous
 async function doWakeSync() {
-  const want = prefs.wake && (linked() || reconnecting()) && !document.hidden; // reste allumé pendant une reconnexion
+  const want = !isOff('wake') && prefs.wake && (linked() || reconnecting()) && !document.hidden; // reste allumé pendant une reconnexion
   try {
     if (want && !wakeLock && wakeSupported) {
       wakeLock = await navigator.wakeLock.request('screen');
@@ -103,7 +104,7 @@ function onMotion(e) {
 }
 async function sensorsOn() {
   if (GM.on) return true;
-  if (typeof DeviceMotionEvent === 'undefined') return false;
+  if (typeof DeviceMotionEvent === 'undefined' || isOff('motion')) return false;
   try { if (DeviceMotionEvent.requestPermission && (await DeviceMotionEvent.requestPermission()) !== 'granted') return false; } catch { return false; }
   addEventListener('devicemotion', onMotion); GM.on = true; return true;
 }

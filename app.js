@@ -14,6 +14,7 @@ import { buildSettings, renderOrigin } from './settings.js';
 import { drawGauge, frame, render, animOn } from './dash.js';
 import { buildPrefs, applyStyle, tireBanners } from './more.js';
 import { go, route, showTour, compat, netBadge, checkUpdate, maybeApplyUpdate } from './shell.js';
+import { isOff } from './flags.js';
 
 function afterLang() {
   document.title = t('meta.title'); document.querySelector('meta[name=description]').content = t('meta.desc');
@@ -43,4 +44,5 @@ window.launchQueue?.setConsumer((p) => {
   if (u.searchParams.has('demo') && !st.simTimer && !st.link?.connected()) startSim();
   if (u.hash.length > 1) go(u.hash.slice(1));
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => checkUpdate()).catch(() => {});
+if ('serviceWorker' in navigator && isOff('sw')) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {}); // test switch: no offline worker at all
+if ('serviceWorker' in navigator && !isOff('sw')) navigator.serviceWorker.register('sw.js').then(() => checkUpdate()).catch(() => {});

@@ -8,6 +8,7 @@ import { refreshWeather } from './sensors.js';
 import { renderTrips } from './trip.js';
 import { render } from './dash.js';
 import { buildPrefs } from './more.js';
+import { isOff } from './flags.js';
 
 /* ---------------- navigation (#dash, #scooter, #trips, #more) : 2 niveaux max, retour Android/iOS natif ---------------- */
 const ROUTES = { dash: ['v-dash', 'nav.dash'], scooter: ['v-set', 'nav.set'], trips: ['v-trips', 'nav.trips'], more: ['v-more', 'nav.more'] };
@@ -16,7 +17,7 @@ export function go(r) { if (location.hash.slice(1) !== r) location.hash = r; els
 const KEEP_SCROLL_MS = 2 * 60e3, scrollMem = {};
 let curRoute = null;
 export function route() {
-  const vt = curRoute && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const vt = !isOff('vt') && curRoute && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (vt) { document.startViewTransition(doRoute); return; }
   doRoute();
 }

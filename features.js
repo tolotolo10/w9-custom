@@ -13,6 +13,7 @@ import { BADGES, KITS, earned, kitUnlocked, maxStreak } from './badges.js';
 import { catSVG } from './cat.js';
 import { currentTemp } from './sensors.js';
 import { connLines, clearConnLog, onConnLog } from './connlog.js';
+import { isOff } from './flags.js';
 
 prefs.trips = loadTrips(prefs); prefs.tripSel ??= prefs.trips[0]?.id; prefs.kit ??= 'home'; prefs.kwhPrice ??= 0.25; prefs.rtKeep ??= 15;
 let hist = []; // finished rides, newest first
@@ -223,8 +224,8 @@ export function initFeatures() {
     prefs.tripSel = prefs.trips[(i + 1) % prefs.trips.length].id; savePrefs(); renderTripTile();
   };
   refreshHist().then(() => { checkBadges(true); renderTripTile(); });
-  setInterval(tick, 1000);
-  setInterval(() => { refreshHist().then(() => checkBadges(false)); }, 20e3);
-  setInterval(() => { if (!moreOpen()) return; renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }, 1500);
+  if (!isOff('timers')) setInterval(tick, 1000);
+  if (!isOff('timers')) setInterval(() => { refreshHist().then(() => checkBadges(false)); }, 20e3);
+  if (!isOff('timers')) setInterval(() => { if (!moreOpen()) return; renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }, 1500);
   addEventListener('hashchange', () => setTimeout(() => { if (moreOpen()) { refreshHist().then(() => { renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }); } }, 60));
 }

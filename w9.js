@@ -8,6 +8,7 @@ import { listLogs, getCsv, deleteLog } from './rawlog.js';
 import { resetGauge } from './telemetry.js';
 import { act, ctl } from './link.js';
 import { initScene } from './scene.js';
+import { isOff } from './flags.js';
 
 const DEF = { vOffset: 0, theme: 'auto' };
 for (const [k, v] of Object.entries(DEF)) prefs[k] ??= v;
@@ -57,7 +58,7 @@ applyTheme();
 darkQ.addEventListener?.('change', applyTheme);
 const setTheme = (v) => {
   const go = () => { prefs.theme = v; savePrefs(); applyTheme(); };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
+  if (!isOff('vt') && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(go); else go();
 };
 
 /* ---------- quick buttons: same whitelisted, read-back commands as the Scooter tab ---------- */
@@ -77,10 +78,10 @@ export function initW9() {
   $('qLight').onclick = () => (S.light == null ? toast(t('set.waitData')) : act(() => ctl.setOne('light', !S.light)));
   $('qLock').onclick = () => (S.locked == null ? toast(t('set.waitData')) : act(() => ctl.setOne('lock', !S.locked)));
   $('qMode').onclick = () => (S.mode == null ? toast(t('set.waitData')) : act(() => ctl.setOne('mode', (S.mode + 1) % 4)));
-  initScene();
-  setInterval(renderQuick, 500);
-  setInterval(() => { renderBattLine(); if (!$('v-more').hidden) renderCharge(); }, 500);
-  setInterval(() => { if (!$('v-more').hidden) renderLogs(); }, 3000);
+  if (!isOff('scene')) initScene();
+  if (!isOff('timers')) setInterval(renderQuick, 500);
+  if (!isOff('timers')) setInterval(() => { renderBattLine(); if (!$('v-more').hidden) renderCharge(); }, 500);
+  if (!isOff('timers')) setInterval(() => { if (!$('v-more').hidden) renderLogs(); }, 3000);
   addEventListener('hashchange', () => setTimeout(() => { if (!$('v-more').hidden) { renderCharge(); renderLogs(); } }, 50));
 }
 // expose the model for styling (W9-only texts)

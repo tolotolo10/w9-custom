@@ -9,6 +9,7 @@ import { makeControl } from './control.js';
 import { simWrite, simFrames } from './sim.js';
 import { startGps, wakeSync } from './sensors.js';
 import { clog } from './connlog.js';
+import { isOff, offList } from './flags.js';
 
 export function setLink(state, key, vars) {
   $('link').className = `pill link ${state}`;
@@ -145,16 +146,16 @@ function disconnect() {
 }
 $('connect').onclick = connect;
 $('disconnect').onclick = disconnect;
-addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#connect')) unlockAudio(); }); // sound starts on any tap except Connect (nothing extra while connecting)
+if (!isOff('audio')) addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#connect')) unlockAudio(); }); // sound starts on any tap except Connect (nothing extra while connecting)
 // Reconnexion auto après rechargement si Chrome se souvient de l'appareil.
-if (navigator.bluetooth && !navigator.bluetooth.getDevices) clog('app opened (tap Connect)', { start: true });
+if (navigator.bluetooth && !navigator.bluetooth.getDevices) clog(`app opened (tap Connect)${offList() ? ' · switched off: ' + offList() : ''}`, { start: true });
 navigator.bluetooth?.getDevices?.().then((ds) => {
-  clog(ds?.length ? `app opened: ${ds.length} known scooter(s), reconnecting by itself` : 'app opened: no remembered scooter, tap Connect', { start: true });
+  clog((ds?.length ? `app opened: ${ds.length} known scooter(s), reconnecting by itself` : 'app opened: no remembered scooter, tap Connect') + (offList() ? ` · switched off: ${offList()}` : ''), { start: true });
   const d = ds.find((x) => /^(ix4|w9)/i.test(x.name || ''));
   if (d) { st.model = isW9(d.name) ? 'w9' : 'ix4'; useW9Caps(st.model === 'w9'); link.use(d); link.reconnect(); }
 }).catch(() => {});
 // Bluetooth rallumé : on reprend tout de suite.
-navigator.bluetooth?.addEventListener?.('availabilitychanged', (e) => { if (e.value && link.wanted && !ble()) link.reconnect(); });
+if (!isOff('avail')) navigator.bluetooth?.addEventListener?.('availabilitychanged', (e) => { if (e.value && link.wanted && !ble()) link.reconnect(); });
 export function onLinkChange() {
   set('discTxt', t(st.simTimer ? 'btn.stopDemo' : st.manualOn ? 'btn.stopManual' : 'btn.disconnect'));
   if (!ble() && !st.simTimer) ctl.warmReset(); // prochaine connexion = nouveau préchauffage
