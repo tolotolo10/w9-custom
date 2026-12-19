@@ -1,0 +1,4 @@
+body { font: 16px/1.45 system-ui, sans-serif; margin: 16px; background: #0F1622; color: #EAF0F7; }
+button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 0; background: #8DB7FF; color: #0F1622; margin: 0 6px 6px 0; }
+#state { font-weight: 700; }
+pre { white-space: pre-wrap; word-break: break-word; font: 12px/1.45 ui-monospace, monospace; background: #18212F; padding: 10px; border-radius: 10px; }

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+<title>W9 connection check</title>
+<link rel="stylesheet" href="blecheck.css">
+</head>
+<body>
+<h1>W9 connection check</h1>
+<p>This page uses the app's own Bluetooth code and nothing else. Tap Connect, pick W9 and wait.</p>
+<p><button id="go">Connect</button> <button id="stop">Disconnect</button> <button id="copy">Copy log</button></p>
+<p id="state">Not connected</p>
+<pre id="log"></pre>
+<script type="module" src="blecheck.js"></script>
+</body>
+</html>
