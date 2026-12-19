@@ -9,13 +9,14 @@ import { makeControl } from './control.js';
 import { simWrite, simFrames } from './sim.js';
 import { startGps, wakeSync } from './sensors.js';
 import { clog } from './connlog.js';
+import { flush as flushRawLog } from './rawlog.js';
 
 export function setLink(state, key, vars) {
   $('link').className = `pill link ${state}`;
   const el = $('linkTxt'); if (vars) delete el.dataset.i18n; else el.dataset.i18n = key; // texte avec nombre : pas retraduit tel quel
   el.textContent = t(key, vars);
 }
-let helloSent = false, lostAt = 0;
+let helloSent = false, lostAt = 0, noData = 0, everOn = false;
 const STEPS = ['connect', 'service', 'notify', 'notifications', 'write'];
 let realTrip = null; // trajet réel mis de côté pendant la démo ou la saisie manuelle
 const visible = () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null);
@@ -24,10 +25,13 @@ const visible = () => (document.hidden ? new Promise((r) => document.addEventLis
 export const link = makeLink({
   onValue: (u8) => hooks.onFrame(u8),
   sleep, visible,
-  onError: (e) => clog(`failed${e?.step ? ' at ' + e.step : ''}: ${e?.name}: ${e?.message}`),
+  onError: (e) => { clog(`failed${e?.step ? ' at ' + e.step : ''}: ${e?.name}: ${e?.message}`); noDataCheck(e); },
   // Shows which of the 5 connection steps is running, so a stuck connection says where it is stuck.
   onStep(name, why) {
     if (name === 'quickRetry') { clog(`quick retry after ${why}`); return; }
+    if (name === 'readOk') { clog(`info read ok: ${why}`); return; }
+    if (name === 'readFail') { clog(`info read failed: ${why}`); return; }
+    if (name === 'ready') noData = 0;
     clog(name === 'ready' ? 'ready' : `step ${STEPS.indexOf(name) + 1}/5 ${name}`);
     const n = STEPS.indexOf(name) + 1;
     if (n) { setLink('wait', 'link.step', { n }); hooks.logNote?.(`connect step ${n}/5 (${name})`); }
@@ -35,6 +39,7 @@ export const link = makeLink({
   onState(s, n) {
     if (s !== 'wait') clog(n ? `${s} ${n}` : s);
     if (s === 'on') {
+      everOn = true;
       helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); startGps();
       if (writeOk()) hello().catch(() => {}); // même début de session que l'app officielle
       if (lostAt) { toast(t('link.back')); lostAt = 0; }
@@ -106,6 +111,25 @@ setInterval(async () => {
 }, 1000);
 
 /* ---------------- connexion ---------------- */
+// The W9's Bluetooth chip stays awake when the scooter is off: it accepts the connection but never sends data.
+// Second connection from the same page stuck with no data: only a page refresh clears Chrome's Bluetooth state,
+// so the app refreshes itself (at most twice in 3 minutes) and reconnects by itself after loading.
+async function refreshAndReconnect() {
+  const now = Date.now(), recent = JSON.parse(sessionStorage.getItem('w9.reloads') || '[]').filter((t0) => now - t0 < 180e3);
+  if (recent.length >= 2) { clog('stuck again, not refreshing a third time'); return false; }
+  sessionStorage.setItem('w9.reloads', JSON.stringify([...recent, now]));
+  clog('no data on a reconnection: refreshing the app to reset Bluetooth');
+  toast(t('w9.refreshing'));
+  try { await flushRawLog(); } catch {}
+  sessionStorage.setItem('w9.afterRefresh', '1');
+  setTimeout(() => location.reload(), 600);
+  return true;
+}
+function noDataCheck(e) {
+  if (e?.step !== 'notifications') return;
+  if (everOn) { refreshAndReconnect(); return; }
+  if (++noData === 2) { clog('hint: connected but no data, is the scooter switched on?'); say(t('w9.noData'), { strong: true }); }
+}
 const bleOff = async () => (await navigator.bluetooth.getAvailability?.().catch(() => true)) === false;
 async function connect() {
   if (!navigator.bluetooth) return help('help.ble');
@@ -113,7 +137,7 @@ async function connect() {
   const b = $('connect'); b.classList.add('busy');
   try {
     // Pas d'attente avant le choix de l'appareil : le navigateur exige un geste récent.
-    clog('Connect tapped', { start: true });
+    clog('Connect tapped', { start: true }); noData = 0;
     const picked = !link.device;
     const d = link.device ?? await navigator.bluetooth.requestDevice({ filters: NAME_PREFIXES.map((namePrefix) => ({ namePrefix })), optionalServices: [SERVICE, INFO_SERVICE] });
     if (st.simTimer) stopSim();
@@ -126,7 +150,7 @@ async function connect() {
     const k = bleError(e);
     if (k === 'cancel') { if (await bleOff()) toast(t('err.ble.off')); } // choix annulé : rien à dire, sauf Bluetooth éteint
     else {
-      clog(`failed${e.step ? ' at ' + e.step : ''}: ${e.name}: ${e.message}`);
+      clog(`failed${e.step ? ' at ' + e.step : ''}: ${e.name}: ${e.message}`); noDataCheck(e);
       // network/timeout: the retry loop takes over and the status pill shows it, so no alarming message
       if (k !== 'network' && k !== 'timeout') toast(t('err.ble.' + k, { m: e.message, n: STEPS.indexOf(e.step) + 1 }));
     }
@@ -146,11 +170,16 @@ $('connect').onclick = connect;
 $('disconnect').onclick = disconnect;
 addEventListener('pointerdown', unlockAudio, { once: true });
 // Reconnexion auto après rechargement si Chrome se souvient de l'appareil.
+// After the app refreshed itself: reconnect alone if Chrome allows it, otherwise ask for one tap on Connect
+// (Chrome only opens the scooter list after a tap).
+const afterRefresh = sessionStorage.getItem('w9.afterRefresh') === '1'; sessionStorage.removeItem('w9.afterRefresh');
+const askTap = () => { if (afterRefresh) { toast(t('w9.tapConnect')); $('connect').classList.add('pulse'); setTimeout(() => $('connect').classList.remove('pulse'), 8000); } };
+if (navigator.bluetooth && !navigator.bluetooth.getDevices) { clog('app opened (this Chrome cannot reconnect by itself: tap Connect)', { start: true }); askTap(); }
 navigator.bluetooth?.getDevices?.().then((ds) => {
-  if (ds?.length) clog(`app opened: ${ds.length} known scooter(s), reconnecting by itself`, { start: true });
+  clog(ds?.length ? `app opened: ${ds.length} known scooter(s), reconnecting by itself` : 'app opened: no remembered scooter, tap Connect', { start: true });
   const d = ds.find((x) => /^(ix4|w9)/i.test(x.name || ''));
-  if (d) { st.model = isW9(d.name) ? 'w9' : 'ix4'; useW9Caps(st.model === 'w9'); link.use(d); link.reconnect(); }
-}).catch(() => {});
+  if (d) { st.model = isW9(d.name) ? 'w9' : 'ix4'; useW9Caps(st.model === 'w9'); link.use(d); link.reconnect(); } else askTap();
+}).catch(() => askTap());
 // Bluetooth rallumé : on reprend tout de suite.
 navigator.bluetooth?.addEventListener?.('availabilitychanged', (e) => { if (e.value && link.wanted && !ble()) link.reconnect(); });
 export function onLinkChange() {

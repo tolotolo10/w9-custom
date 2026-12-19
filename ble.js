@@ -23,8 +23,8 @@ export function bleError(e) {
 }
 
 // onValue(u8) : trame reçue. onState(état, n) : 'wait' | 'on' | 'retry' (n = essai) | 'lost' | 'off'.
-export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS, quickMs = 700, quickTries = 3, onError = () => {} }) {
-  let device = null, writeChar = null, want = false, attaching = null, looping = null, tries = 0;
+export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible = () => null, stepMs = STEP_MS, quickMs = 700, quickTries = 3, onError = () => {}, settleMs = 1500 }) {
+  let device = null, writeChar = null, notifyRef = null, want = false, attaching = null, looping = null, tries = 0;
   // Prête = liaison GATT ouverte ET caractéristique d'écriture trouvée (une attache à moitié faite est refaite).
   const connected = () => !!device?.gatt.connected && !!writeChar;
   let sawFrame = () => {};
@@ -33,7 +33,7 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
   // Same order as the probe page, which works on the W9: list every service and channel, subscribe to the data
   // channel, then read the info channels. Each step gives up after STEP_MS.
   async function doAttach() {
-    const step = (name, p) => { onStep(name); return within(p, name, stepMs); };
+    const step = (name, p) => { onStep(name); return within(p, name, name === 'notifications' ? stepMs * 2 : stepMs); };
     try {
       // Android often fails the very first connection (GATT error 133): try again quickly before giving up.
       let srv;
@@ -51,6 +51,12 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
       }
       const notifyCh = chars.find((c) => isUuid(c.uuid, NOTIFY)), writeCh = chars.find((c) => isUuid(c.uuid, WRITE));
       if (!notifyCh || !writeCh) throw Object.assign(new Error(`W9 data channels not found (${chars.length} channels seen)`), { name: 'ChannelError' });
+      const info = chars.find((c) => c.properties?.read);
+      if (info) { // link check: a quick read answers even when no data flows
+        try { const v = await within(info.readValue(), 'read', 3000); onStep('readOk', [...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)].map((b) => b.toString(16).padStart(2, '0')).join(' ')); }
+        catch (e) { onStep('readFail', `${e?.name}: ${e?.message}`); }
+      }
+      notifyRef = notifyCh;
       notifyCh.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
       // Some scooter chips never confirm the subscription but send data anyway: the first frame counts as success.
       const firstFrame = new Promise((r) => { sawFrame = r; });
@@ -58,14 +64,11 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
       await step('notifications', Promise.race([sub, firstFrame]));
       sawFrame = () => {};
       onStep('write');
-      for (const c of chars) { // the probe also read these (scooter info); harmless, and keeps the same sequence
-        if (c.properties?.read) { try { await within(c.readValue(), 'read', 3000); } catch {} }
-      }
       writeChar = writeCh;
     } catch (e) {
       sawFrame = () => {};
       // A stuck attempt is cancelled so the next one starts clean (disconnect also aborts a pending connect on Android).
-      if (e?.name === 'TimeoutError') { try { device.gatt.disconnect(); } catch {} }
+      if (e?.name === 'TimeoutError') { try { device.gatt.disconnect(); } catch {} await new Promise((r) => setTimeout(r, settleMs)); }
       throw e;
     }
     tries = 0; onStep('ready'); onState('on');
@@ -98,7 +101,13 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
     reconnect,
     // Releases the scooter without forgetting it (it can switch itself off); reconnects when the app is back on screen.
     pause() { if (device?.gatt.connected) device.gatt.disconnect(); },
-    close() { want = false; writeChar = null; device?.gatt.disconnect(); onState('off'); },
+    close() {
+      want = false; writeChar = null; onState('off');
+      const ch = notifyRef, d = device; notifyRef = null;
+      // unsubscribe, then hang up (never blocks more than 1.5 s)
+      return (ch && d?.gatt.connected ? within(Promise.resolve().then(() => ch.stopNotifications()), 'stop', 1500).catch(() => {}) : Promise.resolve())
+        .then(() => { try { d?.gatt.disconnect(); } catch {} });
+    },
     async write(u8) {
       if (!connected() || !writeChar) throw Object.assign(new Error('not linked'), { key: 'notLinked' });
       await writeChar.writeValueWithoutResponse(u8);
