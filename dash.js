@@ -52,6 +52,7 @@ function sweepValue(now) {
 /* ---------------- rendu (requestAnimationFrame : s'arrête tout seul en arrière-plan) ---------------- */
 let shown = 0, lastFrameT = performance.now(), lastSlow = 0;
 export function frame(now) {
+  if (st.quiet) { lastFrameT = now; setTimeout(() => requestAnimationFrame(frame), 250); return; } // connecting: leave the phone free for Bluetooth
   const dt = Math.min(0.1, (now - lastFrameT) / 1000); lastFrameT = now;
   const target = sweep ? sweepValue(now) : null;
   const want = target ?? spd(S.speed ?? 0);

@@ -18,6 +18,15 @@ export function setLink(state, key, vars) {
 }
 let helloSent = false, lostAt = 0;
 const STEPS = ['connect', 'service', 'notify', 'notifications', 'write'];
+// Quiet mode: on some phones (Android 10, low-end) the app's continuous redrawing stops Bluetooth from finishing
+// the subscription step. While connecting, every animation and refresh pauses; they resume 3 s after connecting.
+let quietEnd = null, quietMax = null;
+export function setQuiet(on) {
+  clearTimeout(quietEnd); clearTimeout(quietMax);
+  if (st.quiet !== on) clog(on ? 'quiet mode on (animations paused)' : 'quiet mode off');
+  st.quiet = on; document.body.classList.toggle('quiet', on);
+  if (on) quietMax = setTimeout(() => setQuiet(false), 90e3);
+}
 let realTrip = null; // trajet réel mis de côté pendant la démo ou la saisie manuelle
 const visible = () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null);
 
@@ -39,13 +48,14 @@ export const link = makeLink({
   onState(s, n) {
     if (s !== 'wait') clog(n ? `${s} ${n}` : s);
     if (s === 'on') {
+      clearTimeout(quietEnd); quietEnd = setTimeout(() => setQuiet(false), 3000);
       helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); setTimeout(() => { if (ble()) startGps(); }, 10000); // GPS only once Bluetooth is settled
       if (writeOk()) hello().catch(() => {}); // même début de session que l'app officielle
       if (lostAt) { toast(t('link.back')); lostAt = 0; }
-    } else if (s === 'wait') setLink('wait', 'link.wait');
-    else if (s === 'retry') { if (n > 1) setLink('wait', 'link.retryN', { n }); else setLink('wait', 'link.retry'); }
+    } else if (s === 'wait') { setQuiet(true); setLink('wait', 'link.wait'); }
+    else if (s === 'retry') { setQuiet(true); if (n > 1) setLink('wait', 'link.retryN', { n }); else setLink('wait', 'link.retry'); }
     else if (s === 'lost') onLost();
-    else setLink('off', 'link.off');
+    else { setQuiet(false); setLink('off', 'link.off'); }
   },
 });
 st.link = link;
@@ -117,7 +127,7 @@ async function connect() {
   const b = $('connect'); b.classList.add('busy');
   try {
     // Pas d'attente avant le choix de l'appareil : le navigateur exige un geste récent.
-    clog('Connect tapped', { start: true });
+    clog('Connect tapped', { start: true }); setQuiet(true);
     const picked = !link.device;
     const d = link.device ?? await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: PROBE_SERVICES }); // same request as the probe page
     if (st.simTimer) stopSim();
@@ -133,6 +143,7 @@ async function connect() {
       // network/timeout: the retry loop takes over and the status pill shows it, so no alarming message
       toast(t('err.ble.' + k, { m: e.message }));
     }
+    setQuiet(false);
     if (k !== 'cancel') { link.close(); clog('gave up: tap Connect to try again'); } else if (!ble()) setLink('off', 'link.off');
   } finally { b.classList.remove('busy'); }
 }

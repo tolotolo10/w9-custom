@@ -79,9 +79,9 @@ export function initW9() {
   $('qLock').onclick = () => (S.locked == null ? toast(t('set.waitData')) : act(() => ctl.setOne('lock', !S.locked)));
   $('qMode').onclick = () => (S.mode == null ? toast(t('set.waitData')) : act(() => ctl.setOne('mode', (S.mode + 1) % 4)));
   if (!isOff('scene')) initScene();
-  if (!isOff('timers')) setInterval(renderQuick, 500);
-  if (!isOff('timers')) setInterval(() => { renderBattLine(); if (!$('v-more').hidden) renderCharge(); }, 500);
-  if (!isOff('timers')) setInterval(() => { if (!$('v-more').hidden) renderLogs(); }, 3000);
+  if (!isOff('timers')) setInterval(() => { if (!st.quiet) renderQuick(); }, 500);
+  if (!isOff('timers')) setInterval(() => { if (st.quiet) return; renderBattLine(); if (!$('v-more').hidden) renderCharge(); }, 500);
+  if (!isOff('timers')) setInterval(() => { if (!st.quiet && !$('v-more').hidden) renderLogs(); }, 3000);
   addEventListener('hashchange', () => setTimeout(() => { if (!$('v-more').hidden) { renderCharge(); renderLogs(); } }, 50));
 }
 // expose the model for styling (W9-only texts)

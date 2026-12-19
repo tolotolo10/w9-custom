@@ -39,6 +39,7 @@ export function initScene() {
 }
 
 function frame(now) {
+  if (st.quiet) { last = now; setTimeout(() => requestAnimationFrame(frame), 250); return; } // connecting: leave the phone free for Bluetooth
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (document.hidden || $('v-dash').hidden) return;

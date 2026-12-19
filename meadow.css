@@ -181,3 +181,6 @@ html[data-theme="night"] .badges li.got small, html[data-theme="night"] .badges 
 @keyframes w9pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--neon-d); } 50% { box-shadow: 0 0 0 10px var(--neon-d); } }
 #connect.pulse { animation: w9pulse 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #connect.pulse { animation: none; outline: 3px solid var(--neon); } }
+
+/* quiet mode while Bluetooth connects: every CSS animation paused */
+body.quiet *, body.quiet *::before, body.quiet *::after { animation-play-state: paused !important; transition: none !important; }

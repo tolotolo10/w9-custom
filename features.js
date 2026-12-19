@@ -224,8 +224,8 @@ export function initFeatures() {
     prefs.tripSel = prefs.trips[(i + 1) % prefs.trips.length].id; savePrefs(); renderTripTile();
   };
   refreshHist().then(() => { checkBadges(true); renderTripTile(); });
-  if (!isOff('timers')) setInterval(tick, 1000);
-  if (!isOff('timers')) setInterval(() => { refreshHist().then(() => checkBadges(false)); }, 20e3);
-  if (!isOff('timers')) setInterval(() => { if (!moreOpen()) return; renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }, 1500);
+  if (!isOff('timers')) setInterval(() => { if (!st.quiet) tick(); }, 1000);
+  if (!isOff('timers')) setInterval(() => { if (st.quiet) return; refreshHist().then(() => checkBadges(false)); }, 20e3);
+  if (!isOff('timers')) setInterval(() => { if (st.quiet || !moreOpen()) return; renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }, 1500);
   addEventListener('hashchange', () => setTimeout(() => { if (moreOpen()) { refreshHist().then(() => { renderHealth(); renderCharging(); renderTripList(); renderFind(); renderInfo(); renderLocker(); }); } }, 60));
 }
