@@ -46,12 +46,16 @@ export function makeLink({ onValue, onState, onStep = () => {}, sleep, visible =
       for (const svc of svcs) { try { chars.push(...await step('notify', svc.getCharacteristics())); } catch {} }
       const notifyCh = chars.find((c) => isUuid(c.uuid, NOTIFY)), writeCh = chars.find((c) => isUuid(c.uuid, WRITE));
       if (!notifyCh || !writeCh) throw Object.assign(new Error(`W9 data channels not found (${chars.length} channels seen)`), { name: 'ChannelError' });
-      notifyCh.addEventListener('characteristicvaluechanged', onChar); // même fonction : le navigateur ne l'ajoute pas deux fois
-      await step('notifications', notifyCh.startNotifications());
-      onStep('write');
-      for (const c of chars) { // the probe reads these right after subscribing; kept for the same sequence
-        if (c.properties?.read) { try { await step('read', c.readValue()); } catch {} }
+      // Word for word what the probe does: subscribe to every channel that can notify, each in its own try/catch.
+      let subErr = null;
+      for (const c of chars.filter((x) => x.properties?.notify || x.properties?.indicate)) {
+        try { if (c === notifyCh) c.addEventListener('characteristicvaluechanged', onChar); await step('notifications', c.startNotifications()); }
+        catch (e) { if (c === notifyCh) subErr = e; onStep('subFail', `${c.uuid}: ${e?.name}: ${e?.message}`); }
       }
+      // then read every readable channel, each in its own try/catch (as the probe does)
+      for (const c of chars) if (c.properties?.read) { try { await step('read', c.readValue()); } catch {} }
+      if (subErr) throw subErr;
+      onStep('write');
       writeChar = writeCh;
     } finally { clearTimeout(slowTimer); }
     tries = 0; onStep('ready'); onState('on');

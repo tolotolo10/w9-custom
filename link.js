@@ -30,6 +30,7 @@ export const link = makeLink({
     if (name === 'quickRetry') { clog(`quick retry after ${why}`); return; }
     if (name === 'slow') { clog(`still waiting at ${why} (20 s), not hanging up`); say(t('w9.slow')); return; }
     if (name === 'read') { clog('reading scooter info'); return; }
+    if (name === 'subFail') { clog(`could not subscribe ${why}`); return; }
     clog(name === 'ready' ? 'ready' : `step ${STEPS.indexOf(name) + 1}/5 ${name}`);
     const n = STEPS.indexOf(name) + 1;
     if (n) { setLink('wait', 'link.step', { n }); hooks.logNote?.(`connect step ${n}/5 (${name})`); }
@@ -37,7 +38,7 @@ export const link = makeLink({
   onState(s, n) {
     if (s !== 'wait') clog(n ? `${s} ${n}` : s);
     if (s === 'on') {
-      helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); startGps();
+      helloSent = false; hooks.onLinkOn?.(link.device?.name); setLink('on', 'link.on'); onLinkChange(); setTimeout(() => { if (ble()) startGps(); }, 10000); // GPS only once Bluetooth is settled
       if (writeOk()) hello().catch(() => {}); // même début de session que l'app officielle
       if (lostAt) { toast(t('link.back')); lostAt = 0; }
     } else if (s === 'wait') setLink('wait', 'link.wait');
@@ -112,7 +113,6 @@ setInterval(async () => {
 const bleOff = async () => (await navigator.bluetooth.getAvailability?.().catch(() => true)) === false;
 async function connect() {
   if (!navigator.bluetooth) return help('help.ble');
-  unlockAudio(); // geste de l'utilisateur : le bip d'alerte pourra sonner
   const b = $('connect'); b.classList.add('busy');
   try {
     // Pas d'attente avant le choix de l'appareil : le navigateur exige un geste récent.
@@ -134,7 +134,6 @@ async function connect() {
     }
     if (k !== 'cancel') { link.close(); clog('gave up: tap Connect to try again'); } else if (!ble()) setLink('off', 'link.off');
   } finally { b.classList.remove('busy'); }
-  startGps();
 }
 function disconnect() {
   if (st.simTimer) return stopSim();
@@ -146,7 +145,7 @@ function disconnect() {
 }
 $('connect').onclick = connect;
 $('disconnect').onclick = disconnect;
-addEventListener('pointerdown', unlockAudio, { once: true });
+addEventListener('pointerdown', (e) => { if (!e.target.closest?.('#connect')) unlockAudio(); }); // sound starts on any tap except Connect (nothing extra while connecting)
 // Reconnexion auto après rechargement si Chrome se souvient de l'appareil.
 if (navigator.bluetooth && !navigator.bluetooth.getDevices) clog('app opened (tap Connect)', { start: true });
 navigator.bluetooth?.getDevices?.().then((ds) => {
