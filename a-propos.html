@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>À propos et FAQ — iX4 Custom, l'appli libre pour trottinette iScooter iX4</title>
+<meta name="description" content="Questions fréquentes sur iX4 Custom : connexion Bluetooth à la iScooter iX4, iPhone, calibration du G-mètre, autonomie en hiver, pression des pneus 10 pouces, chrono 0-45 km/h.">
+<meta name="theme-color" content="#040915">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"fr","mainEntity":[
+{"@type":"Question","name":"L'appli iX4 Custom marche-t-elle sur iPhone ?","acceptedAnswer":{"@type":"Answer","text":"Oui, mais Safari ne gère pas le Bluetooth web. Pour se connecter à la trottinette, ouvrez l'appli dans le navigateur gratuit Bluefy. Dans Safari, la démo, la saisie manuelle, les records et le mode hors ligne marchent."}},
+{"@type":"Question","name":"Comment calibrer le G-mètre ?","acceptedAnswer":{"@type":"Answer","text":"Posez le téléphone sur son support, trottinette à l'arrêt sur du plat, puis appuyez sur « Calibrer le support ». L'appli mesure la gravité pendant une seconde et s'en sert comme zéro : le point reste centré quelle que soit l'inclinaison du téléphone."}},
+{"@type":"Question","name":"Comment l'autonomie est-elle estimée ?","acceptedAnswer":{"@type":"Answer","text":"Batterie restante × 720 Wh (48 V × 15 Ah) × 90 % utilisables × effet de la température × effet de la pression des pneus, divisé par votre consommation récente en Wh/km. Le résultat est une fourchette, par exemple 30 à 35 km."}},
+{"@type":"Question","name":"Quelle pression pour les pneus de la iScooter iX4 ?","acceptedAnswer":{"@type":"Answer","text":"Pour les pneus 10x2.75-6.5 : 2,8 à 3,1 bar (40 à 45 psi) en usage standard, 3,1 à 3,4 bar (45 à 50 psi) pour un pilote de 90 kg et plus, 2,4 à 2,8 bar (35 à 40 psi) en tout-terrain. Mesurez à froid et ne dépassez jamais le maximum écrit sur le flanc."}},
+{"@type":"Question","name":"Pourquoi l'autonomie de la iX4 baisse-t-elle en hiver ?","acceptedAnswer":{"@type":"Answer","text":"Les cellules lithium-ion restituent moins d'énergie au froid : environ 85 % à 0 °C et 70 % à -10 °C. Les pneus perdent aussi environ 0,14 bar par 10 °C de moins, ce qui augmente la consommation."}},
+{"@type":"Question","name":"L'appli marche-t-elle sans réseau ?","acceptedAnswer":{"@type":"Answer","text":"Oui. Une fois ouverte une première fois, tout est en cache sur le téléphone : tableau de bord, Bluetooth, alertes, chrono, records et historique. Seule la météo a besoin du réseau ; sans elle, l'appli utilise la dernière température connue ou une moyenne de saison."}}
+]}
+</script>
+</head>
+<body class="doc">
+<main>
+<p><a href="./">← Ouvrir l'appli iX4 Custom</a> · <a href="about.html" hreflang="en">English</a></p>
+<article>
+<h1>iX4 Custom : l'appli libre pour la trottinette iScooter iX4</h1>
+<p>iX4 Custom est une appli web gratuite et open source qui remplace l'application officielle de la <strong>iScooter iX4</strong> (48 V 15 Ah, moteur 800 W, 45 km/h, pneus 10 pouces). Elle se connecte en <strong>Bluetooth (BLE)</strong> depuis le navigateur, sans compte, sans publicité, et s'installe sur l'écran d'accueil comme une vraie appli.</p>
+<h2>Ce qu'elle fait</h2>
+<ul>
+<li>Compteur en direct : vitesse, batterie, tension, courant, puissance, température du moteur, kilométrage.</li>
+<li>Autonomie estimée selon la météo, votre façon de rouler et la pression des pneus.</li>
+<li>Chrono 0 → 45 km/h automatique, vitesse max du trajet et record de tous les temps.</li>
+<li>G-mètre (force G en accélération, freinage et virage), calibrable sur un support incliné.</li>
+<li>Rappels de pression des pneus, alertes batterie faible, survitesse et moteur chaud, en bip ou à la voix.</li>
+<li>Détail de chaque trajet : courbes vitesse, puissance et batterie, tracé GPS, énergie consommée, export GPX et CSV.</li>
+<li>Sauvegarde et restauration de toutes vos données dans un fichier, et estimation de la santé de la batterie.</li>
+<li>Profils de conduite (Pluie, Éco, Sport, Extrême), Boost, bridage 25 km/h, historique des trajets exportable.</li>
+<li>Marche hors ligne, en français et en anglais, en km/h ou en mph. Pas de compte ni de traceur : vos données restent sur votre téléphone.</li>
+</ul>
+<h2>Questions fréquentes</h2>
+<h3>L'appli marche-t-elle sur iPhone ?</h3>
+<p>Oui, mais Safari ne gère pas le Bluetooth web. Pour vous connecter à la trottinette, ouvrez l'appli dans le navigateur gratuit <a href="https://apps.apple.com/app/id1492822055" rel="noopener">Bluefy</a>. Dans Safari, la démo, la saisie manuelle, les records et le mode hors ligne marchent.</p>
+<h3>Comment calibrer le G-mètre ?</h3>
+<p>Posez le téléphone sur son support, trottinette à l'arrêt sur du plat, puis appuyez sur « Calibrer le support ». L'appli mesure la gravité pendant une seconde et s'en sert comme zéro : le point reste centré quelle que soit l'inclinaison du téléphone.</p>
+<h3>Comment l'autonomie est-elle estimée ?</h3>
+<p>Batterie restante × 720 Wh (48 V × 15 Ah) × 90 % utilisables × effet de la température × effet de la pression des pneus, divisé par votre consommation récente en Wh/km. Le résultat est une fourchette, par exemple « ≈ 30–35 km ».</p>
+<h3>Quelle pression pour les pneus de la iX4 ?</h3>
+<p>Pour les pneus 10x2.75-6.5 : 2,8 à 3,1 bar (40 à 45 psi) en usage standard, 3,1 à 3,4 bar (45 à 50 psi) pour un pilote de 90 kg et plus, 2,4 à 2,8 bar (35 à 40 psi) en tout-terrain. Mesurez à froid et ne dépassez jamais le maximum écrit sur le flanc.</p>
+<h3>Pourquoi l'autonomie baisse-t-elle en hiver ?</h3>
+<p>Les cellules lithium-ion restituent moins d'énergie au froid : environ 85 % à 0 °C et 70 % à -10 °C. Les pneus perdent aussi environ 0,14 bar par 10 °C de moins, ce qui augmente la consommation.</p>
+<h3>L'appli marche-t-elle sans réseau ?</h3>
+<p>Oui. Une fois ouverte une première fois, tout est en cache sur le téléphone. Seule la météo a besoin du réseau ; sans elle, l'appli utilise la dernière température connue ou une moyenne de saison.</p>
+<h2>Compatibilité</h2>
+<p>Android : Chrome, Edge, Samsung Internet (Bluetooth inclus). iPhone / iPad : Bluefy pour le Bluetooth, Safari sans Bluetooth. Ordinateur : Chrome ou Edge.</p>
+<p>Code source et protocole Bluetooth décodé : <a href="https://github.com/Niz0m/iscooter-ix4-custom">github.com/Niz0m/iscooter-ix4-custom</a> (licence MIT). Non affilié à iScooter.</p>
+</article>
+</main>
+</body>
+</html>

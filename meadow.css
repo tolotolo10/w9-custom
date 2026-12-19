@@ -1,0 +1,172 @@
+/* W9 Custom — "Meadow" look (day and night) over the base styles. Theme on <html data-theme="day|night">,
+   chosen in More → Preferences (Auto follows the phone's dark mode) or with the sun/moon button in the top bar.
+   Colours are set on html AND body so they win over the base palettes (body[data-pal]). */
+@font-face { font-family: "Nunito"; font-weight: 600; font-display: swap; src: url(fonts/nunito-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 700; font-display: swap; src: url(fonts/nunito-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 800; font-display: swap; src: url(fonts/nunito-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 900; font-display: swap; src: url(fonts/nunito-latin-900-normal.woff2) format("woff2"); }
+
+html[data-theme="day"], html[data-theme="day"] body {
+  --bg: #F3F7FB; --panel: #FFFFFF; --panel2: #EEF2F6; --panel3: #E3EAF2;
+  --fill: rgba(31, 42, 55, .08); --fill2: #EEF2F6; --sep: rgba(31, 42, 55, .12); --line: rgba(31, 42, 55, .08); --line2: rgba(31, 42, 55, .16);
+  --neon: #3E6BE0; --neon-d: rgba(62, 107, 224, .12); --green: #1E7A46; --orange: #B04A00; --yellow: #8A5A00; --red: #C2381B;
+  --pink: #B0285A; --teal: #0E7490; --indigo: #4F46E5; --purple: #7C3AED; --gray: #6B7280;
+  --txt: #1F2A37; --dim: #5B6675; --faint: rgba(31, 42, 55, .38); --track: #E6ECF2; --on-neon: #FFFFFF; --seg-on: #FFFFFF;
+  --glass: rgba(255, 255, 255, .9); --glass-b: rgba(31, 42, 55, .06); --hl: 0 0 0 0 transparent; --lift: 0 2px 0 #E3EAF2, 0 10px 24px -14px rgba(31, 42, 55, .25); --halo: 0;
+  --edge: #D9E1EA; --good: #22A35A;
+  --sc-sky: #CFE6FF; --sc-orb: #FFE08A; --sc-cloud: rgba(255, 255, 255, .9); --sc-far: #A9DDB2; --sc-near: #7FC98C; --sc-bush: #5DB36D;
+  --sc-road: #F4E3BC; --sc-dash: #E9CE92; --sc-ink: #1F2A37; --pip-scooter: #2F3A4A;
+  color-scheme: light;
+}
+html[data-theme="night"], html[data-theme="night"] body {
+  --bg: #0F1622; --panel: #18212F; --panel2: #212C3D; --panel3: #2A3A52;
+  --fill: rgba(255, 255, 255, .08); --fill2: #233044; --sep: rgba(255, 255, 255, .1); --line: rgba(255, 255, 255, .06); --line2: rgba(255, 255, 255, .14);
+  --neon: #8DB7FF; --neon-d: rgba(141, 183, 255, .16); --green: #7FD7A3; --orange: #FFB070; --yellow: #FFD66B; --red: #FF9C85;
+  --pink: #FF8FB1; --teal: #7FD6E8; --indigo: #A5A8FF; --purple: #C9A7FF; --gray: #A9B4C4;
+  --txt: #EAF0F7; --dim: #A9B4C4; --faint: rgba(234, 240, 247, .35); --track: #243043; --on-neon: #0F1622; --seg-on: #2A3A52;
+  --glass: rgba(24, 33, 47, .92); --glass-b: rgba(255, 255, 255, .06); --hl: 0 0 0 0 transparent; --lift: 0 2px 0 #0A0F17; --halo: 0;
+  --edge: #0A0F17; --good: #4CC37E;
+  --sc-sky: #1A2540; --sc-orb: #F3EFD8; --sc-cloud: rgba(120, 140, 180, .25); --sc-far: #2E5E4C; --sc-near: #23493B; --sc-bush: #1B3A2F;
+  --sc-road: #3A3427; --sc-dash: #5A5038; --sc-ink: #F3F6FB; --pip-scooter: #C9D1DB;
+  color-scheme: dark;
+}
+html[data-theme] { --pip-fur: #8E98A8; --pip-stripe: #6B7484; --pip-shirt: #DA291C; --pip-shorts: #FFFFFF; --pip-socks: #16181D; --pip-num: #FFFFFF; background: var(--bg); }
+html[data-theme] body { --sans: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --round: var(--sans); --r: 24px; --rc: 24px; font-weight: 600; }
+
+/* ---------- cards, tiles, buttons, tabs ---------- */
+html[data-theme] .card, html[data-theme] .tile { border-radius: 24px; background: var(--panel); box-shadow: var(--lift); }
+html[data-theme] .tile .lab { color: var(--dim); font-weight: 800; }
+html[data-theme] .tile > b { font-weight: 900; letter-spacing: -.02em; }
+html[data-theme] .tile .sub { font-weight: 700; }
+html[data-theme] .sec, html[data-theme] .ltitle, html[data-theme] h2 { font-weight: 900; }
+html[data-theme] .btn { border-radius: 16px; font-weight: 800; box-shadow: 0 4px 0 var(--edge); transition: transform .08s, box-shadow .08s; }
+html[data-theme] .btn:active:not(:disabled) { opacity: 1; transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+html[data-theme] .btn.primary { box-shadow: 0 4px 0 color-mix(in srgb, var(--neon) 60%, #000); }
+html[data-theme] .btn.ghost { box-shadow: none; }
+html[data-theme] .pill { background: var(--panel); font-weight: 800; }
+html[data-theme] .tabs { background: var(--panel); border: 0; border-radius: 24px; box-shadow: 0 8px 28px -6px rgba(0, 0, 0, .25); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-theme] .tabs a { border-radius: 18px; font-weight: 800; color: var(--dim); }
+html[data-theme] .tabs a.on { color: var(--neon); background: var(--neon-d); box-shadow: none; }
+html[data-theme] .seg4 { background: var(--panel3); border-radius: 14px; }
+html[data-theme] .seg4 button.on { background: var(--seg-on); }
+html[data-theme] #splash { background: var(--bg); }
+html[data-theme] #splash::before { background: url(icon.svg) center / cover; border-radius: 26px; }
+
+/* top-bar day/night switch */
+.themebtn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--panel); color: var(--txt); box-shadow: var(--lift); }
+.themebtn svg { width: 20px; height: 20px; }
+html[data-theme="day"] .themebtn .ic-sun, html[data-theme="night"] .themebtn .ic-moon { display: none; }
+
+/* ---------- dashboard scene (replaces the ring gauge) ---------- */
+html[data-theme] .gauge-wrap { width: 100%; max-width: 640px; aspect-ratio: auto; height: clamp(220px, 34dvh, 300px); margin: 0 auto 2px; }
+html[data-theme] .gauge-wrap::before, html[data-theme] .gauge-wrap > .gauge, html[data-theme] .gauge-c, html[data-theme] .tripmax { display: none; }
+body[data-arr="sport"] .gauge-wrap { height: clamp(180px, 26dvh, 240px); }
+.scene { position: absolute; inset: 0; overflow: hidden; border-radius: 28px; background: var(--sc-sky); color: var(--sc-ink); transition: background .4s; }
+.sc-orb { position: absolute; right: 13%; top: 30%; width: 42px; height: 42px; border-radius: 50%; background: var(--sc-orb); }
+.sc-orb i { display: none; position: absolute; left: 12px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: rgba(0, 0, 0, .1); }
+html[data-theme="night"] .sc-orb i { display: block; }
+.sc-stars { position: absolute; left: 0; top: 0; width: 100%; height: 60%; fill: #F3EFD8; display: none; }
+html[data-theme="night"] .sc-stars { display: block; }
+.sc-stars circle { animation: scTwinkle 1.8s ease-in-out infinite alternate; }
+.sc-cloud { position: absolute; left: 0; height: 20px; border-radius: 999px; background: var(--sc-cloud); animation: scDrift 40s linear infinite; }
+.sc-cloud.c1 { top: 38%; width: 70px; } .sc-cloud.c2 { top: 48%; width: 46px; height: 16px; animation-delay: -20s; }
+.sc-far { position: absolute; left: 0; bottom: 52px; width: 1170px; height: 120px; fill: var(--sc-far); will-change: transform; }
+.sc-near { position: absolute; left: 0; bottom: 34px; width: 1170px; height: 90px; fill: var(--sc-near); will-change: transform; }
+.sc-near .bush { fill: var(--sc-bush); }
+.sc-road { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background-color: var(--sc-road);
+  background-image: linear-gradient(90deg, var(--sc-dash) 0 30px, transparent 30px 60px); background-size: 60px 4px; background-repeat: repeat-x; background-position: 0 18px; }
+.sc-cat { position: absolute; left: 50%; bottom: 22px; width: min(250px, 64%, 86%); transform: translateX(-50%); }
+.sc-cat svg.pip { display: block; width: 100%; height: auto; overflow: visible; }
+.sc-speed { position: absolute; left: 18px; top: 12px; display: flex; align-items: baseline; gap: 4px; color: var(--sc-ink); }
+.sc-speed b { font-size: 3.25rem; font-weight: 900; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.sc-speed span { font-size: .9375rem; font-weight: 800; }
+.sc-chip { position: absolute; right: 14px; top: 16px; padding: 5px 12px; border-radius: 999px; background: var(--panel); color: var(--neon); font-size: .8125rem; font-weight: 900; letter-spacing: .02em; }
+.sc-chip.sc-trip { right: auto; left: 18px; top: 72px; color: var(--dim); font-weight: 800; }
+body.police .sc-trip { display: none; }
+
+/* Pip states, switched by scene.js from the scooter's data */
+.pip .pip-beam, .pip .pip-lines, .pip .pip-tired { display: none; }
+.pip .pip-lamp { fill: #E8ECF1; }
+.scene.lights .pip-beam { display: inline; } .scene.lights .pip-lamp { fill: #FFE58A; }
+.scene.riding .pip-lines { display: inline; }
+.scene.tired .pip-tired { display: inline; } .scene.tired .pip-happy { display: none; }
+.pip-rider { transform-box: fill-box; transform-origin: 50% 100%; animation: pipBreathe 2.2s ease-in-out infinite alternate; transition: transform .25s; }
+.scene.riding .pip-rider { animation: none; }
+.scene.riding .pip-body { animation: pipBob .28s ease-in-out infinite alternate; }
+.scene.braking .pip-rider { transform: rotate(-7deg); }
+.pip-tail { transform-box: view-box; transform-origin: 96px 132px; animation: pipSway 1.6s ease-in-out infinite alternate; }
+.scene.riding .pip-tail { animation-duration: .32s; }
+.pip-eyes { transform-box: fill-box; transform-origin: center; animation: pipBlink 4.5s infinite; }
+.pip-lines line { animation: pipLines .55s linear infinite; }
+.pip-lines line:nth-child(2) { animation-delay: .18s; } .pip-lines line:nth-child(3) { animation-delay: .36s; }
+@keyframes scDrift { from { transform: translateX(-80px); } to { transform: translateX(110vw); } }
+@keyframes scTwinkle { from { opacity: .35; } to { opacity: 1; } }
+@keyframes pipBob { from { transform: translateY(0); } to { transform: translateY(-2.5px); } }
+@keyframes pipBreathe { from { transform: scaleY(1); } to { transform: scaleY(1.03); } }
+@keyframes pipBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes pipSway { from { transform: rotate(-7deg); } to { transform: rotate(5deg); } }
+@keyframes pipLines { from { transform: translateX(8px); opacity: 0; } 40% { opacity: 1; } to { transform: translateX(-18px); opacity: 0; } }
+body.stale #scene { filter: grayscale(.7); opacity: .6; }
+
+/* ---------- quick buttons: Lights, Mode, Lock ---------- */
+.quick { grid-column: 1 / -1; order: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+body[data-arr="sport"] .quick { display: none; }
+.qbtn { min-height: 64px; border: 0; border-radius: 20px; background: var(--panel); color: var(--txt); font-weight: 800; font-size: .875rem;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-shadow: 0 4px 0 var(--edge); transition: transform .08s, box-shadow .08s; }
+.qbtn svg { width: 22px; height: 22px; }
+.qbtn[aria-pressed="true"] { background: #FFE08A; color: #1F2A37; box-shadow: 0 4px 0 #E9C75A; }
+.qbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+
+/* ---------- smooth tab changes (View Transitions; no effect where unsupported) ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+.tabs { view-transition-name: tabs; }
+#scene { view-transition-name: scene; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-cloud, .sc-stars circle, .pip-rider, .pip-tail, .pip-eyes, .pip-lines line, .scene.riding .pip-body { animation: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
+
+/* night: the light red needs dark text to stay readable (white on #FF9C85 is under 3:1) */
+html[data-theme="night"] .lowbatt { color: #2A0A03; }
+html[data-theme="night"] .btn.danger.arm { color: #2A0A03; }
+
+/* ---------- 2.2: battery health, saved trips, info, locker ---------- */
+.menu [data-goto="chargeCard"] svg { --ic: #E0A000; } .menu [data-goto="tripsCard"] svg { --ic: #3E6BE0; } .menu [data-goto="findCard"] svg { --ic: #E5484D; }
+.menu [data-goto="infoCard"] svg { --ic: #5B6675; } .menu [data-goto="lockerCard"] svg { --ic: #DA291C; } .menu [data-goto="logCard"] svg { --ic: #0E7490; }
+.hhead { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; }
+.hhead b { display: block; font-size: 1.375rem; font-weight: 900; } .hhead small { color: var(--dim); font-size: .8125rem; }
+.hring { position: relative; width: 84px; height: 84px; flex: none; }
+.hring svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+.hring .tr { fill: none; stroke: var(--track); stroke-width: 8; }
+.hring .fg { fill: none; stroke: var(--good); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 0 214; transition: stroke-dasharray .6s; }
+.hring > b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.25rem; font-weight: 900; }
+#bhCard .tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stlist { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 8px; }
+.stlist li { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 16px; background: var(--panel2); }
+.stlist li.on { background: var(--neon-d); box-shadow: inset 0 0 0 2px var(--neon); }
+.stlist li > div, .stpick { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 6px 0; min-height: 44px; color: var(--txt); }
+.stlist b { font-weight: 900; } .stlist small { color: var(--dim); font-size: .8125rem; }
+.stlist .btn { flex: none; min-height: 44px; padding: 0 14px; box-shadow: none; }
+.stdel { width: 44px; padding: 0 !important; color: var(--dim); }
+.svc li.due { box-shadow: inset 0 0 0 2px var(--orange); }
+.rows { display: grid; margin: 8px 0; }
+.rows > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--sep); font-size: .9375rem; }
+.rows > div:last-child { border-bottom: 0; } .rows span { color: var(--dim); } .rows b { font-weight: 800; text-align: right; }
+.pipprev { width: 180px; margin: 4px auto 8px; padding: 8px 12px 4px; border-radius: 22px; background: var(--sc-sky); }
+.pipprev svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pipprev .pip-beam, .pipprev .pip-lines, .pipprev .pip-tired { display: none; } .pipprev .pip-lamp { fill: #E8ECF1; }
+.kits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.kit { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; min-height: 92px; border: 0; border-radius: 16px; background: var(--panel2); color: var(--txt); }
+.kit .sw { width: 30px; height: 34px; border-radius: 8px 8px 6px 6px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .12); }
+.kit b { font-size: .875rem; font-weight: 900; } .kit small { font-size: .6875rem; color: var(--dim); text-align: center; line-height: 1.2; }
+.kit.on { background: var(--neon-d); box-shadow: inset 0 0 0 2px var(--neon); }
+.kit:disabled { opacity: .5; cursor: default; }
+.badges { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.badges li { position: relative; padding: 10px 12px; border-radius: 16px; background: var(--panel2); opacity: .55; }
+.badges li.got { opacity: 1; background: color-mix(in srgb, #FFE08A 35%, var(--panel)); box-shadow: inset 0 0 0 2px #E9C75A; }
+.badges b { display: block; font-size: .875rem; font-weight: 900; } .badges small { display: block; font-size: .75rem; color: var(--dim); line-height: 1.25; }
+.badges em { display: block; margin-top: 4px; font-style: normal; font-size: .6875rem; font-weight: 800; color: var(--dim); }
+#rtCard { cursor: pointer; }
+html[data-theme="night"] .badges li.got { background: color-mix(in srgb, #FFE08A 14%, var(--panel)); }
+html[data-theme="night"] .badges li.got small, html[data-theme="night"] .badges li.got em { color: #D6DCE5; }

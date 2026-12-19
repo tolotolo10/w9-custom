@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>About & FAQ — iX4 Custom, the open-source iScooter iX4 companion app</title>
+<meta name="description" content="FAQ for iX4 Custom, the free iScooter iX4 dashboard app: Bluetooth connection, iPhone support, G-meter calibration, winter range, 10-inch tyre pressure, 0-45 km/h timer.">
+<meta name="theme-color" content="#040915">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[
+{"@type":"Question","name":"Does the iX4 Custom app work on iPhone?","acceptedAnswer":{"@type":"Answer","text":"Yes, but Safari has no Web Bluetooth. To connect to the scooter, open the app in the free Bluefy browser. In Safari, the demo, manual mode, records and offline mode all work."}},
+{"@type":"Question","name":"How do I calibrate the G-meter?","acceptedAnswer":{"@type":"Answer","text":"Put the phone in its mount, scooter stopped on flat ground, and tap “Calibrate mount”. The app measures gravity for one second and uses it as zero, so the dot stays centred whatever the phone's tilt."}},
+{"@type":"Question","name":"How is the range estimated?","acceptedAnswer":{"@type":"Answer","text":"Remaining battery × 720 Wh (48 V × 15 Ah) × 90% usable × temperature effect × tyre pressure effect, divided by your recent consumption in Wh/km. The result is a range, for example 30 to 35 km."}},
+{"@type":"Question","name":"What tyre pressure for the iScooter iX4?","acceptedAnswer":{"@type":"Answer","text":"For the 10x2.75-6.5 tyres: 2.8 to 3.1 bar (40 to 45 psi) for standard use, 3.1 to 3.4 bar (45 to 50 psi) for riders of 90 kg and more, 2.4 to 2.8 bar (35 to 40 psi) off-road. Measure cold and never exceed the maximum printed on the sidewall."}},
+{"@type":"Question","name":"Why does the iX4 range drop in winter?","acceptedAnswer":{"@type":"Answer","text":"Lithium-ion cells deliver less energy in the cold: about 85% at 0 °C and 70% at -10 °C. Tyres also lose about 0.14 bar per 10 °C colder, which increases consumption."}},
+{"@type":"Question","name":"Does the app work offline?","acceptedAnswer":{"@type":"Answer","text":"Yes. After the first visit everything is cached on the phone: dashboard, Bluetooth, alerts, timer, records and history. Only the weather needs a connection; without it the app uses the last known temperature or a seasonal average."}}
+]}
+</script>
+</head>
+<body class="doc">
+<main>
+<p><a href="./?lang=en">← Open the iX4 Custom app</a> · <a href="a-propos.html" hreflang="fr">Français</a></p>
+<article>
+<h1>iX4 Custom: the open-source iScooter iX4 companion app</h1>
+<p>iX4 Custom is a free, open-source web app that replaces the official app of the <strong>iScooter iX4</strong> electric scooter (48 V 15 Ah, 800 W motor, 45 km/h, 10-inch tyres). It connects over <strong>Bluetooth (BLE)</strong> straight from the browser, with no account and no ads, and installs on your home screen like a native app.</p>
+<h2>Features</h2>
+<ul>
+<li>Live dashboard: speed, battery, voltage, current, power, motor temperature, odometer.</li>
+<li>Range estimate based on weather, riding style and tyre pressure.</li>
+<li>Automatic 0 → 45 km/h timer, trip top speed and all-time record.</li>
+<li>G-meter (acceleration, braking and cornering), calibrated for a tilted handlebar mount.</li>
+<li>Tyre pressure reminders, low battery, overspeed and hot motor alerts, as a beep or spoken aloud.</li>
+<li>Details of every trip: speed, power and battery curves, GPS track, energy used, GPX and CSV export.</li>
+<li>Backup and restore of all your data in one file, and a battery health estimate.</li>
+<li>Riding profiles (Rain, Eco, Sport, Extreme), Boost, 25 km/h limiter, exportable trip history.</li>
+<li>Works offline, in English and French, in km/h or mph. No account, no tracker: your data stays on your phone.</li>
+</ul>
+<h2>FAQ</h2>
+<h3>Does it work on iPhone?</h3>
+<p>Yes, but Safari has no Web Bluetooth. To connect to the scooter, open the app in the free <a href="https://apps.apple.com/app/id1492822055" rel="noopener">Bluefy</a> browser. In Safari, the demo, manual mode, records and offline mode all work.</p>
+<h3>How do I calibrate the G-meter?</h3>
+<p>Put the phone in its mount, scooter stopped on flat ground, and tap “Calibrate mount”. The app measures gravity for one second and uses it as zero, so the dot stays centred whatever the phone's tilt.</p>
+<h3>How is the range estimated?</h3>
+<p>Remaining battery × 720 Wh (48 V × 15 Ah) × 90% usable × temperature effect × tyre pressure effect, divided by your recent consumption in Wh/km. The result is a range, for example “≈ 30–35 km”.</p>
+<h3>What tyre pressure for the iX4?</h3>
+<p>For the 10x2.75-6.5 tyres: 2.8–3.1 bar (40–45 psi) for standard use, 3.1–3.4 bar (45–50 psi) for riders of 90 kg and more, 2.4–2.8 bar (35–40 psi) off-road. Measure cold and never exceed the sidewall maximum.</p>
+<h3>Why does the range drop in winter?</h3>
+<p>Lithium-ion cells deliver less energy in the cold: about 85% at 0 °C and 70% at -10 °C. Tyres also lose about 0.14 bar per 10 °C colder, which increases consumption.</p>
+<h3>Does it work offline?</h3>
+<p>Yes. After the first visit everything is cached on the phone. Only the weather needs a connection; without it the app uses the last known temperature or a seasonal average.</p>
+<h2>Compatibility</h2>
+<p>Android: Chrome, Edge, Samsung Internet (Bluetooth included). iPhone / iPad: Bluefy for Bluetooth, Safari without Bluetooth. Desktop: Chrome or Edge.</p>
+<p>Source code and decoded Bluetooth protocol: <a href="https://github.com/Niz0m/iscooter-ix4-custom">github.com/Niz0m/iscooter-ix4-custom</a> (MIT licence). Not affiliated with iScooter.</p>
+</article>
+</main>
+</body>
+</html>

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scooter BLE probe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;600&family=Red+Hat+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--panel:#121d45;--line:#26346b;--ink:#eef1ff;--dim:#9aa6d6;--a:#4fc1c6;--b:#f7e463;--hot:#e8452c;--blue:#3b4fd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px;margin-bottom:10px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+section{background:var(--panel);border-radius:14px;padding:16px;margin-top:14px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0e1838;color:var(--ink);padding:0 14px}
+button{background:var(--blue);border:0;font-weight:600;cursor:pointer}button.alt{background:#24306a}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dim{color:var(--dim)}.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:13px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:grid;gap:12px;padding:8px 0 4px}
+#status{font-weight:600}#status.ok{color:var(--a)}#status.err{color:var(--hot)}
+</style>
+<header>
+  <h1>Scooter BLE probe</h1>
+  <p class="dim" style="margin:0;max-width:70ch">Read-only. It connects, lists every Bluetooth service, listens to everything the scooter sends and tries to decode it with the four known iScooter-family protocols. It never writes to the scooter.</p>
+  <div class="row">
+    <button id="connect">Connect to scooter</button>
+    <button id="disconnect" class="alt" disabled>Disconnect</button>
+    <span id="status" class="dim">Not connected</span>
+  </div>
+  <details class="dim"><summary>Extra service UUIDs (from nRF Connect), comma separated</summary>
+    <input id="extra" style="width:100%;margin-top:8px" placeholder="e.g. 0000abf0-0000-1000-8000-00805f9b34fb, ffe5">
+  </details>
+</header>
+
+<style>
+#batt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.big{font-family:"Red Hat Display",sans-serif;font-weight:800;font-size:clamp(34px,6vw,54px);line-height:1}
+.tile{background:#0e1838;border-radius:12px;padding:14px}
+.tile .lbl{color:var(--dim);font-size:14px}
+.bar{height:10px;border-radius:5px;background:#24306a;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a);width:0}
+#estTile .bar i{background:var(--b)}
+</style>
+<section>
+  <h2>Battery: scooter's number vs. ours</h2>
+  <div id="batt">
+    <div class="tile"><div class="lbl">Reported by scooter</div><div class="big" id="bRep">–</div><div class="bar"><i id="bRepBar"></i></div></div>
+    <div class="tile" id="estTile"><div class="lbl">Estimated from rested voltage</div><div class="big" id="bEst">–</div><div class="bar"><i id="bEstBar"></i></div><div class="lbl" id="bEstNote"></div></div>
+    <div class="tile"><div class="lbl">Pack voltage</div><div class="big" id="bV">–</div><div class="lbl" id="bPerCell"></div></div>
+    <div class="tile"><div class="lbl">Current</div><div class="big" id="bI">–</div><div class="lbl">Under load the voltage sags, so we only update our estimate below 0.5 A.</div></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label for="pack" class="dim">Battery pack</label>
+    <select id="pack">
+      <option value="0">Auto-detect</option>
+      <option value="10">36 V (10S, 42 V full)</option>
+      <option value="13">48 V (13S, 54.6 V full)</option>
+      <option value="14">52 V (14S, 58.8 V full)</option>
+      <option value="16">60 V (16S, 67.2 V full)</option>
+    </select>
+  </div>
+</section>
+
+<style>
+#live{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+#live .tile b{display:block;font-size:22px}
+#proto{font-weight:600;color:var(--b)}
+</style>
+<section>
+  <h2>Decoded live data</h2>
+  <p style="margin-top:0">Protocol: <span id="proto">waiting for data…</span></p>
+  <div id="live"></div>
+</section>
+
+<style>
+.watch{margin-bottom:12px}
+.cells{display:flex;flex-wrap:wrap;gap:3px}
+.cell{width:34px;text-align:center;border-radius:6px;padding:2px 0;background:#0e1838}
+.cell small{display:block;color:var(--dim);font-size:10px}
+.cell.hot{background:var(--hot);color:#fff}
+.cell.warm{background:#6b3a8f}
+</style>
+<section>
+  <h2>Byte watcher</h2>
+  <p class="dim" style="margin-top:0">One row per frame type. Red = changed in the last second; purple = has changed at least once. Hover or tap a byte for its value as u8 / u16. To find a field, change one thing on the scooter (lights, mode, throttle with the wheel lifted) and see which byte turns red.</p>
+  <div id="watch"></div>
+</section>
+
+<style>
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+</style>
+<section>
+  <h2>Bluetooth services found</h2>
+  <div class="scroll"><table class="mono"><thead><tr><th>Service</th><th>Characteristic</th><th>Properties</th><th>Read value</th></tr></thead><tbody id="gatt"><tr><td colspan="4" class="dim">Connect first.</td></tr></tbody></table></div>
+</section>
+
+<style>
+#log{height:320px;overflow:auto;background:#060c22;border-radius:10px;padding:10px;white-space:pre}
+#log .note{color:var(--b)}
+</style>
+<section>
+  <h2>Raw log</h2>
+  <div class="row" style="margin-bottom:10px">
+    <input id="note" placeholder="Mark an event, e.g. lights ON" style="flex:1 1 220px">
+    <button id="mark" class="alt">Mark</button>
+    <button id="save">Save log (.csv)</button>
+    <button id="copy" class="alt">Copy log</button>
+    <button id="clear" class="alt">Clear</button>
+  </div>
+  <div id="log" class="mono" aria-live="off"></div>
+  <p class="dim" id="count">0 frames</p>
+</section>
+
+</main>
+
+<script>
+{
+// ---------- constants ----------
+const S = s => s.length === 4 ? `0000${s}-0000-1000-8000-00805f9b34fb` : s.toLowerCase();
+// Every vendor service the known iScooter-family apps use, plus common Chinese BLE-UART modules.
+// Web Bluetooth only exposes services listed here, so the list is deliberately wide.
+const KNOWN_SERVICES = ['ff60','ff20','fff0','ffe0','ffe5','ae00','ae30','fee7','ffb0','ffc0','ffd0','ff00','ff10','fe95','180a','180f',
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e','6d581e70-15c6-11ec-82a8-0002a5d5c51b','0000abf0-0000-1000-8000-00805f9b34fb',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455'].map(S);
+// Li-ion (NMC 18650/21700) resting voltage per cell -> state of charge. Typical curve, good to about ±5 %.
+const OCV = [[3.00,0],[3.40,5],[3.55,10],[3.63,20],[3.68,30],[3.73,40],[3.79,50],[3.85,60],[3.92,70],[4.00,80],[4.10,90],[4.20,100]];
+
+const $ = id => document.getElementById(id);
+const hex = a => Array.from(a, b => b.toString(16).padStart(2,'0')).join(' ');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const u16 = (a,i) => a[i] | (a[i+1] << 8);
+const s16 = (a,i) => { const v = u16(a,i); return v > 32767 ? v - 65536 : v; };
+
+// ---------- checksums ----------
+function crc16modbus(a, from, to){ let c = 0xffff; for(let i=from;i<to;i++){ c ^= a[i]; for(let k=0;k<8;k++) c = (c & 1) ? (c >>> 1) ^ 0xa001 : c >>> 1; } return c; }
+function xorOf(a, from, to){ let x = 0; for(let i=from;i<to;i++) x ^= a[i]; return x; }
+
+// ---------- protocol decoders (pure functions: frame bytes -> object or null) ----------
+// 1) iScooter Club / iX4 style: 1A A1 | CMD | TYPE | LEN | DATA | CRC lo hi | 1F F1   (Niz0m/iscooter-ix4-custom)
+function decodeClub(f){
+  if (f.length < 9 || f[0] !== 0x1a || f[1] !== 0xa1) return null;
+  const len = f[4], end = 5 + len;
+  if (f.length < end + 4 || f[end+2] !== 0x1f || f[end+3] !== 0xf1) return null;
+  const crc = f[end] | (f[end+1] << 8);
+  const crcOk = crc === crc16modbus(f, 2, end) || crc === crc16modbus(f, 2, end - 2);
+  const out = { proto: 'iScooter Club / iX4 (1A A1 … 1F F1)', crcOk, cmd: f[2], type: f[3] };
+  if (f[2] === 0x20 && len >= 9) {
+    out.battery = f[8];
+    out.speed = (f[9] | (f[13] << 8)) / 10;
+    out.maxSpeed = len >= 8 ? f[12] : undefined;
+    out.mode = len >= 11 ? ['walk','eco','race','sport'][f[15] & 3] : undefined;
+    out.brake = !!(f[6] & 0x08); out.locked = !!(f[6] & 0x20);
+    out.headlight = !!(f[5] & 0x10);
+  }
+  if (f[2] === 0x21 && len >= 10) {
+    out.power = u16(f,5) / 10; out.voltage = u16(f,7) / 100; out.current = s16(f,9) / 100;
+    if (len >= 10) { out.trip = u16(f,11) / 10; out.odo = u16(f,13); }
+    if (len >= 15) out.motorTemp = f[19];
+  }
+  return out;
+}
+// 2) KCQ Scooter: AA 55|56|57 … XOR 5D, 16 bytes   (vindeckyy/kcq-scooter-ble)
+function decodeKcq(f){
+  if (f.length !== 16 || f[0] !== 0xaa || f[15] !== 0x5d || f[1] < 0x55 || f[1] > 0x57) return null;
+  const out = { proto: 'KCQ Scooter (AA 55 … 5D)', crcOk: xorOf(f,2,14) === f[14], cmd: f[1] };
+  if (f[1] === 0x55) {
+    out.speed = u16(f,2) / 10; out.odo = u16(f,4) / 100; out.trip = u16(f,6) / 100;
+    out.battery = f[8]; out.faults = f[9]; out.rideTime = u16(f,12);
+  }
+  return out;
+}
+// 3) iScooter i10 Max: AA … BB, needs a +PM?/CODE= login first   (Wadjinny/iscooter-i10max-ble)
+function decodeI10(f){
+  if (f.length < 6 || f[0] !== 0xaa || f[f.length-1] !== 0xbb) return null;
+  const out = { proto: 'iScooter i10 Max (AA … BB, login needed for data)', cmd: f[1] };
+  if (f[1] === 0xa1 && f.length >= 10) { out.battery = f[3]; out.speed = ((f[4] << 8) | f[5]) / 10; }
+  return out;
+}
+// 4) MiniRobot / Ninebot-style register protocol: 55 AA …, polled   (Laufbursche42/is-unlock)
+function decodeMini(f){ return (f.length >= 6 && f[0] === 0x55 && f[1] === 0xaa) ? { proto: 'MiniRobot register protocol (55 AA …, must be polled)' } : null; }
+// 5) Zydtech displays: frames start AF / AB / A5   (Ennar1991/ZydDash)
+function decodeZyd(f){ return (f.length >= 4 && [0xaf,0xab,0xa5].includes(f[0])) ? { proto: 'Possibly Zydtech (AF/AB/A5 frames)' } : null; }
+const DECODERS = [decodeClub, decodeKcq, decodeI10, decodeMini, decodeZyd];
+
+// Split a byte stream into Club frames (they can be glued together or split across notifications).
+function splitClub(buf){
+  const frames = []; let i = 0;
+  while (i + 9 <= buf.length) {
+    if (buf[i] !== 0x1a || buf[i+1] !== 0xa1) { i++; continue; }
+    const total = 9 + buf[i+4];
+    if (i + total > buf.length) break;
+    frames.push(buf.slice(i, i + total)); i += total;
+  }
+  return { frames, rest: buf.slice(i) };
+}
+
+// ---------- battery estimate ----------
+function socFromCell(v){
+  if (v <= OCV[0][0]) return 0;
+  for (let i = 1; i < OCV.length; i++) if (v <= OCV[i][0]) {
+    const [v0,s0] = OCV[i-1], [v1,s1] = OCV[i];
+    return s0 + (s1 - s0) * (v - v0) / (v1 - v0);
+  }
+  return 100;
+}
+function guessCells(v){ return v < 43.5 ? 10 : v < 55.5 ? 13 : v < 60.5 ? 14 : 16; }
+
+// ---------- state ----------
+let device = null, frames = 0, rows = [], watch = new Map(), live = {}, protoSeen = '', rested = null;
+const bufs = new Map();
+const t0 = performance.now();
+
+function setStatus(msg, cls){ const s = $('status'); s.textContent = msg; s.className = cls || 'dim'; }
+function stamp(){ return ((performance.now() - t0) / 1000).toFixed(3); }
+
+function addLog(char, bytes, note){
+  const t = stamp();
+  rows.push({ t, char, hex: bytes ? hex(bytes) : '', note: note || '' });
+  if (rows.length > 100000) rows.shift();
+  const el = $('log'), line = document.createElement('div');
+  if (note && !bytes) { line.className = 'note'; line.textContent = `${t}  ── ${note}`; }
+  else line.textContent = `${t}  ${char.slice(4,8)}  ${hex(bytes)}${note ? '   ' + note : ''}`;
+  const stick = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+  el.appendChild(line);
+  while (el.childNodes.length > 400) el.removeChild(el.firstChild);
+  if (stick) el.scrollTop = el.scrollHeight;
+}
+
+// ---------- byte watcher ----------
+function feedWatch(char, f){
+  const key = char.slice(4,8) + ' ' + hex(f.slice(0, Math.min(3, f.length)));
+  let w = watch.get(key);
+  const now = performance.now();
+  if (!w) { w = { last: f, changed: new Array(f.length).fill(-Infinity), ever: new Array(f.length).fill(false) }; watch.set(key, w); }
+  for (let i = 0; i < f.length; i++) if (w.last[i] !== undefined && w.last[i] !== f[i]) { w.changed[i] = now; w.ever[i] = true; }
+  w.last = f;
+}
+function drawWatch(){
+  const now = performance.now();
+  $('watch').innerHTML = [...watch.entries()].map(([k, w]) => `<div class="watch"><div class="mono dim">${esc(k)} …  (${w.last.length} bytes)</div><div class="cells mono">` +
+    Array.from(w.last, (b, i) => {
+      const cls = now - w.changed[i] < 1000 ? 'hot' : w.ever[i] ? 'warm' : '';
+      const v16 = i + 1 < w.last.length ? ` · u16le ${w.last[i] | (w.last[i+1] << 8)} · u16be ${(w.last[i] << 8) | w.last[i+1]}` : '';
+      return `<div class="cell ${cls}" title="byte ${i} · u8 ${b}${v16}"><small>${i}</small>${b.toString(16).padStart(2,'0')}</div>`;
+    }).join('') + '</div></div>').join('');
+}
+
+// ---------- decoded values ----------
+const LABELS = { speed:['Speed','km/h'], maxSpeed:['Max speed set','km/h'], mode:['Mode',''], odo:['Odometer','km'], trip:['Trip','km'],
+  power:['Power','W'], motorTemp:['Motor temp','°C'], rideTime:['Ride time','s'], faults:['Fault bits',''], brake:['Brake',''],
+  locked:['Locked',''], headlight:['Headlight',''] };
+function applyDecoded(d){
+  if (d.proto && d.proto !== protoSeen) { protoSeen = d.proto; $('proto').textContent = d.proto; }
+  for (const k in LABELS) if (d[k] !== undefined) live[k] = d[k];
+  if (d.battery !== undefined && d.battery <= 100) { $('bRep').textContent = d.battery + ' %'; $('bRepBar').style.width = d.battery + '%'; }
+  if (d.voltage !== undefined && d.voltage > 20) {
+    $('bV').textContent = d.voltage.toFixed(2) + ' V';
+    const cells = +$('pack').value || guessCells(d.voltage);
+    $('bPerCell').textContent = `${cells} cells in series · ${(d.voltage / cells).toFixed(3)} V per cell`;
+    if (d.current !== undefined) $('bI').textContent = d.current.toFixed(2) + ' A';
+    if (d.current === undefined || Math.abs(d.current) < 0.5) rested = { v: d.voltage, cells, at: Date.now() };
+  }
+  if (rested) {
+    const soc = Math.round(socFromCell(rested.v / rested.cells));
+    $('bEst').textContent = soc + ' %'; $('bEstBar').style.width = soc + '%';
+    const age = Math.round((Date.now() - rested.at) / 1000);
+    $('bEstNote').textContent = age < 3 ? 'Updating now (no load)' : `Held from ${age} s ago, while under load`;
+  }
+}
+function drawLive(){
+  $('live').innerHTML = Object.keys(LABELS).filter(k => live[k] !== undefined).map(k => {
+    let v = live[k]; if (typeof v === 'boolean') v = v ? 'yes' : 'no'; else if (typeof v === 'number' && !Number.isInteger(v)) v = v.toFixed(1);
+    return `<div class="tile"><span class="dim">${LABELS[k][0]}</span><b>${esc(v)} ${LABELS[k][1]}</b></div>`;
+  }).join('') || '<p class="dim">Nothing decoded yet. If frames arrive but nothing shows here, your scooter uses a new protocol: use the byte watcher.</p>';
+}
+
+// ---------- incoming data ----------
+function onFrame(char, f){
+  frames++;
+  let d = null;
+  for (const dec of DECODERS) { d = dec(f); if (d) break; }
+  addLog(char, f, d && d.crcOk === false ? '(checksum mismatch)' : '');
+  feedWatch(char, f);
+  if (d) applyDecoded(d);
+}
+function onNotify(char, value){
+  const chunk = new Uint8Array(value.buffer, value.byteOffset, value.byteLength).slice();
+  const prev = bufs.get(char);
+  const joined = prev && prev.length ? Uint8Array.from([...prev, ...chunk]) : chunk;
+  // Club frames may be split or glued, so reassemble them; everything else is taken one notification = one frame.
+  if (joined[0] === 0x1a && joined[1] === 0xa1 || (prev && prev.length)) {
+    const { frames: fs, rest } = splitClub(joined);
+    fs.forEach(f => onFrame(char, f));
+    bufs.set(char, rest.length > 64 ? new Uint8Array() : rest);
+    if (fs.length || rest.length) return;
+  }
+  onFrame(char, chunk);
+}
+
+// ---------- connect ----------
+async function connect(){
+  if (!navigator.bluetooth) { setStatus('This browser has no Web Bluetooth. Use Chrome on Android, Windows, macOS or Linux (Bluefy on iPhone).', 'err'); return; }
+  const extra = $('extra').value.split(',').map(s => s.trim()).filter(Boolean).map(S);
+  try {
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [...new Set([...KNOWN_SERVICES, ...extra])] });
+  } catch (e) { setStatus('No device chosen', 'dim'); return; }
+  device.addEventListener('gattserverdisconnected', () => { setStatus('Disconnected', 'err'); $('connect').disabled = false; $('disconnect').disabled = true; addLog('', null, 'disconnected'); });
+  setStatus('Connecting to ' + (device.name || 'device') + '…');
+  try {
+    const server = await device.gatt.connect();
+    const services = await server.getPrimaryServices();
+    const table = [], notifiers = [];
+    for (const svc of services) {
+      let chars = [];
+      try { chars = await svc.getCharacteristics(); } catch (e) {}
+      for (const ch of chars) {
+        const p = ch.properties, props = ['read','write','writeWithoutResponse','notify','indicate'].filter(k => p[k]);
+        table.push({ svc: svc.uuid, ch, props });
+        if (p.notify || p.indicate) notifiers.push(ch);
+      }
+    }
+    // Subscribe first: some scooters (KCQ) only send their config frames right after subscribing.
+    for (const ch of notifiers) {
+      try { ch.addEventListener('characteristicvaluechanged', e => onNotify(ch.uuid, e.target.value)); await ch.startNotifications(); }
+      catch (e) { addLog(ch.uuid, null, 'could not subscribe: ' + e.message); }
+    }
+    for (const r of table) if (r.props.includes('read')) {
+      try { const v = await r.ch.readValue(); r.val = new Uint8Array(v.buffer, v.byteOffset, v.byteLength); } catch (e) { r.val = null; }
+    }
+    $('gatt').innerHTML = table.length ? table.map(r => {
+      const txt = r.val && r.val.length ? hex(r.val) + (/^[\x20-\x7e]+$/.test(new TextDecoder().decode(r.val)) ? `  "${new TextDecoder().decode(r.val)}"` : '') : '';
+      return `<tr><td>${esc(r.svc)}</td><td>${esc(r.ch.uuid)}</td><td>${esc(r.props.join(', '))}</td><td>${esc(txt)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4">No known service found. Look up the scooter\'s service UUID in nRF Connect, paste it in "Extra service UUIDs" and connect again.</td></tr>';
+    addLog('', null, `connected to ${device.name || '(no name)'} · ${services.length} services · listening on ${notifiers.length} characteristics`);
+    setStatus('Connected to ' + (device.name || 'device'), 'ok');
+    $('connect').disabled = true; $('disconnect').disabled = false;
+  } catch (e) { setStatus('Connection failed: ' + e.message, 'err'); }
+}
+
+// ---------- log export ----------
+function csv(){ return 'time_s,characteristic,hex,note\n' + rows.map(r => [r.t, r.char, r.hex, '"' + r.note.replace(/"/g,'""') + '"'].join(',')).join('\n'); }
+$('save').addEventListener('click', () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv' }));
+  a.download = 'scooter-ble-log.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(csv()); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Copy failed'; } setTimeout(() => $('copy').textContent = 'Copy log', 1500); });
+$('clear').addEventListener('click', () => { rows = []; $('log').textContent = ''; watch.clear(); frames = 0; });
+const mark = () => { const n = $('note').value.trim() || 'mark'; addLog('', null, n); $('note').value = ''; };
+$('mark').addEventListener('click', mark);
+$('note').addEventListener('keydown', e => { if (e.key === 'Enter') mark(); });
+$('connect').addEventListener('click', connect);
+$('disconnect').addEventListener('click', () => device && device.gatt.connected && device.gatt.disconnect());
+$('pack').addEventListener('change', () => { if (rested) { rested.cells = +$('pack').value || guessCells(rested.v); applyDecoded({}); } });
+
+setInterval(() => { drawWatch(); drawLive(); $('count').textContent = frames + ' frames'; }, 300);
+drawLive();
+
+// expose for tests
+
+}
+</script>
+</body>
+</html>
