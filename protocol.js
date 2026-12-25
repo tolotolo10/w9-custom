@@ -80,7 +80,10 @@ export function decodeReport(f) {
       brake: !!(d[6] & 0x08),
       locked: !!(d[6] & 0x20) || !!(st & 0x10),
       battery: d[8],
-      speed: (d[9] | (d[13] << 8)) / 10, // octet haut en 13, pas en 10 (capture à 45 km/h)
+      // High byte in 13 (capture at 45 km/h), but only its low 2 bits: the W9 sets 0x04 in byte 13 while coasting
+      // with the throttle released (ride of 2026-12-22: 0x05 → "135 km/h" at a real 32 km/h).
+      speed: (d[9] | ((d[13] & 0x03) << 8)) / 10,
+      coasting: !!(d[13] & 0x04),
       vmax: d[12],
       mode: st & 0x03,
       cruise: !!(d[16] & 0x40),
