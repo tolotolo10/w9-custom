@@ -21,15 +21,28 @@ export function route() {
   if (vt) { document.startViewTransition(doRoute); return; }
   doRoute();
 }
+// More's sections open as their own page: "#more/prefCard". A few sections bring a related card along.
+const MORE_GROUPS = { updCard: ['updCard', 'helpCard'] };
+function showMoreSub(sub) {
+  const v = $('v-more'), ok = sub && $(sub)?.parentElement === v;
+  if (!ok) { delete v.dataset.sub; return null; }
+  v.dataset.sub = sub;
+  const on = new Set(MORE_GROUPS[sub] ?? [sub]);
+  v.querySelectorAll(':scope > .card').forEach((c) => c.classList.toggle('sub-on', on.has(c.id)));
+  return document.querySelector(`.menu [data-goto="${sub}"] b`)?.dataset.i18n ?? null;
+}
 function doRoute() {
-  const r = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'dash', [view, title] = ROUTES[r];
-  if (curRoute && curRoute !== r) scrollMem[curRoute] = { y: scrollY, at: Date.now() };
-  const mem = curRoute !== r && scrollMem[r], backTo = mem && Date.now() - mem.at < KEEP_SCROLL_MS ? mem.y : 0;
-  curRoute = r;
+  const [base, sub] = location.hash.slice(1).split('/');
+  const r = ROUTES[base] ? base : 'dash', [view, title0] = ROUTES[r], key = sub && r === 'more' ? `more/${sub}` : r;
+  if (curRoute && curRoute !== key) scrollMem[curRoute] = { y: scrollY, at: Date.now() };
+  const mem = curRoute !== key && scrollMem[key], backTo = mem && Date.now() - mem.at < KEEP_SCROLL_MS ? mem.y : 0;
+  curRoute = key;
+  const subTitle = r === 'more' ? showMoreSub(sub) : null, title = subTitle ?? title0;
   for (const [, [v]] of Object.entries(ROUTES)) $(v).hidden = v !== view;
   document.querySelectorAll('.tabs a').forEach((a) => { const on = a.dataset.v === view; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   $('pageTitle').dataset.i18n = title; $('pageTitle').textContent = t(title);
   $('backBtn').hidden = r === 'dash'; document.body.dataset.view = r;
+  inSub = !!subTitle; document.body.classList.toggle('sub', inSub);
   if (r === 'trips') renderTrips();
   if (r === 'more') buildPrefs();
   cache.clear(); render(); scrollTo(0, backTo);
@@ -37,7 +50,11 @@ function doRoute() {
 addEventListener('hashchange', route);
 document.querySelectorAll('.tabs a').forEach((a) => a.addEventListener('click', () => { if (a.classList.contains('on')) scrollTo({ top: 0, behavior: 'smooth' }); }));
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 24), { passive: true }); // barre du haut façon iOS
-$('backBtn').onclick = () => go('dash');
+// Back from a More section returns to the menu (the phone's back button does the same through the history).
+let inSub = false, fromMenu = false;
+$('backBtn').onclick = () => { if (inSub) { if (fromMenu) history.back(); else go('more'); } else go('dash'); };
+export function openMoreSection(id) { fromMenu = true; go(`more/${id}`); }
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#more/')) fromMenu = false; });
 
 /* ---------------- présentation au premier lancement (4 écrans, « Passer » toujours visible) ---------------- */
 const TOUR = [['tour.1', 'i-gauge'], ['tour.2', 'i-bt'], ['tour.3', 'i-target'], ['tour.4', 'i-gear']];

@@ -525,6 +525,7 @@
  "w9.log.lines": "lignes",
  "w9.log.none": "Aucun trajet enregistré. Connecte la trottinette : l'enregistrement démarre tout seul.",
  "w9.log.title": "Journaux de trajet",
+ "w9.menu.bakSub": "sauvegarder · restaurer",
  "w9.menu.bhSub": "santé · cycles · résistance",
  "w9.menu.chgSub": "contrôle · coût",
  "w9.menu.findSub": "où tu l'as laissée",

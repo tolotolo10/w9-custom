@@ -184,3 +184,11 @@ html[data-theme="night"] .badges li.got small, html[data-theme="night"] .badges 
 
 /* quiet mode while Bluetooth connects: every CSS animation paused */
 body.quiet *, body.quiet *::before, body.quiet *::after { animation-play-state: paused !important; transition: none !important; }
+
+/* More: the menu alone, each section on its own page (#more/<card>) */
+#v-more:not([data-sub]) > .card:not(#installCard) { display: none; }
+#v-more[data-sub] > .menu, #v-more[data-sub] > .ltitle, #v-more[data-sub] > #installCard { display: none; }
+#v-more[data-sub] > .card:not(.sub-on) { display: none; }
+body.sub #backBtn { display: grid !important; place-items: center; width: 40px; height: 40px; flex: none; padding: 0; border: 0; border-radius: 50%; background: var(--panel); color: var(--txt); box-shadow: var(--lift); }
+body.sub #backBtn svg { width: 22px; height: 22px; } /* a More section is a sub-page: back returns to the menu */
+body.sub .logo { display: none; } /* frees the left corner for the back button */

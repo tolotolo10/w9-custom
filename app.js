@@ -13,7 +13,7 @@ import { renderTrips } from './trip.js';
 import { buildSettings, renderOrigin } from './settings.js';
 import { drawGauge, frame, render, animOn } from './dash.js';
 import { buildPrefs, applyStyle, tireBanners } from './more.js';
-import { go, route, showTour, compat, netBadge, checkUpdate, maybeApplyUpdate } from './shell.js';
+import { go, route, showTour, compat, netBadge, checkUpdate, maybeApplyUpdate, openMoreSection } from './shell.js';
 import { isOff } from './flags.js';
 
 function afterLang() {
@@ -29,7 +29,7 @@ Object.assign(hooks, { render, go, onFrame, renderOrigin, applyStyle, maybeApply
 
 drawGauge();
 setTimeout(() => $('splash').classList.add('gone'), animOn ? 900 : 0);
-document.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => $(b.dataset.goto).scrollIntoView({ behavior: 'smooth', block: 'start' }));
+document.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => openMoreSection(b.dataset.goto)); // each More section opens as its own page
 requestAnimationFrame(frame); // l'aiguille démarre tout de suite, sans attendre le réseau
 netBadge();
 await setLang(pickLang(prefs.lang)).catch(() => {}); // réseau instable : le HTML garde le français, les boutons marchent

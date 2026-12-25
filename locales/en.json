@@ -525,6 +525,7 @@
  "w9.log.lines": "lines",
  "w9.log.none": "No ride recorded yet. Connect the scooter: recording starts by itself.",
  "w9.log.title": "Ride logs",
+ "w9.menu.bakSub": "save · restore",
  "w9.menu.bhSub": "health · cycles · resistance",
  "w9.menu.chgSub": "charge check · cost",
  "w9.menu.findSub": "where you left it",
