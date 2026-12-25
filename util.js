@@ -27,6 +27,10 @@ export function beep(freq = 880, ms = 180, times = 2) {
   } catch { /* pas de son web */ }
 }
 export function download(name, text, type) { // text : chaîne ou Blob
+  if (window.W9N?.save) { // Android app: straight to the phone's Downloads folder
+    window.W9N.save(name, text instanceof Blob ? text : new Blob([text], { type })).then((ok) => import('./ui.js').then(({ toast }) => toast(ok ? `✓ Downloads/${name}` : '✗ ' + name)));
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

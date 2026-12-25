@@ -21,7 +21,7 @@ function afterLang() {
   drawGauge(); buildSettings(); buildPrefs(); initW9(); initFeatures(); compat(); route(); onLinkChange(); renderTrips();
   const canon = document.querySelector('link[rel=canonical]'); // ?lang=en est une page à part pour les moteurs de recherche
   if (canon && new URLSearchParams(location.search).get('lang') === 'en') canon.href = new URL('./?lang=en', canon.href).href; // pas selon la langue du navigateur : le robot de Google est en anglais
-  set('appVer', APP_VERSION); $('aboutLink').href = lang === 'fr' ? 'a-propos.html' : 'about.html';
+  set('appVer', APP_VERSION + (window.W9N ? ` · Android app ${window.W9N.version}` : '')); $('aboutLink').href = lang === 'fr' ? 'a-propos.html' : 'about.html';
   const u = new URL(location.href); if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(null, '', u); }
 }
 Object.assign(hooks, { render, go, onFrame, renderOrigin, applyStyle, maybeApplyUpdate, afterLang, resetGauge, logNote, parkHere,

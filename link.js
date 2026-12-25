@@ -28,12 +28,15 @@ export function setQuiet(on) {
   if (on) quietMax = setTimeout(() => setQuiet(false), 90e3);
 }
 let realTrip = null; // trajet réel mis de côté pendant la démo ou la saisie manuelle
-const visible = () => (document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null);
+// In the Android app (window.W9N) the background service keeps the link with the screen off and decides itself when to
+// let the scooter go, so none of the "hidden page" rules below apply there.
+const NATIVE = !!window.W9N;
+const visible = () => (!NATIVE && document.hidden ? new Promise((r) => document.addEventListener('visibilitychange', r, { once: true })) : null);
 
 // Connexion Bluetooth (ble.js) : une seule connexion à la fois, reconnexion 1 → 2 → 4 → 8 → 10 s, en pause si l'appli est cachée.
 export const link = makeLink({
   onValue: (u8) => hooks.onFrame(u8),
-  sleep, visible,
+  sleep, visible, ...(NATIVE ? { slowMs: 1e9 } : {}), // app: waiting for the scooter to switch on is normal, no "slow" warning
   onError: (e) => clog(`failed: ${e?.name}: ${e?.message}`),
   // Shows which of the 5 connection steps is running, so a stuck connection says where it is stuck.
   onStep(name, why) {
@@ -66,13 +69,13 @@ export const IDLE_RELEASE_MS = 5 * 60e3;
 let idleTimer = null;
 document.addEventListener('visibilitychange', () => {
   clearTimeout(idleTimer);
-  if (!document.hidden) return;
+  if (!document.hidden || NATIVE) return;
   idleTimer = setTimeout(() => {
     if (document.hidden && (S.speed ?? 0) < 1 && link.connected()) { hooks.logNote?.('app in background 5 min: Bluetooth released'); link.pause(); }
   }, IDLE_RELEASE_MS);
 });
 // Page closed: hang up cleanly instead of leaving the scooter attached to a dead page.
-addEventListener('pagehide', (e) => { if (!e.persisted && link.connected()) link.pause(); });
+addEventListener('pagehide', (e) => { if (!NATIVE && !e.persisted && link.connected()) link.pause(); });
 // Liaison perdue : valeurs figées effacées (jamais une vitesse fausse à l'écran) ; en roulant, vibration + bip + message.
 function onLost() {
   const riding = (S.speed ?? 0) > 3;
